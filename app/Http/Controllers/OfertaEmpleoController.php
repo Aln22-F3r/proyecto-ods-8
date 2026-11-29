@@ -6,6 +6,7 @@ use App\Models\OfertaEmpleo;
 use App\Models\Usuario;
 use App\Models\Postulacion;
 use App\Services\LogService;
+use App\Services\CloudinaryService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -164,45 +165,55 @@ class OfertaEmpleoController extends Controller
 
         $datos = $this->validar($request, $esAdmin);
 
-        // Empresa: forzar usuario_id al propio actor (no puede suplantar) //
         if (!$esAdmin) {
             $datos['usuario_id'] = $actor->id;
         }
 
-        // Admin: verificar que el usuario asignado sea una empresa válida //
         if ($esAdmin && !$this->usuarioEsEmpresa($datos['usuario_id'])) {
-            return response()->json(['message' => 'El usuario seleccionado no es una empresa válida.'], 422);
+            return response()->json([
+                'message' => 'El usuario seleccionado no es una empresa válida.'
+            ], 422);
         }
 
-        // El sistema controla estado inicial y fecha de publicación //
-        $datos['estado']             = $datos['estado'] ?? 'Abierta';
-        $datos['fecha_publicacion']  = now();
+        $datos['estado'] = $datos['estado'] ?? 'Abierta';
+        $datos['fecha_publicacion'] = now();
 
-        $rutaNueva = null;
+        $logoNuevoPublicId = null;
 
         try {
-            $oferta = DB::transaction(function () use ($request, $datos, &$rutaNueva) {
-                // Crear la oferta sin el logo (se sube después de tener el ID) //
-                $oferta = OfertaEmpleo::create(collect($datos)->except('logo')->all());
+            $oferta = DB::transaction(function () use (
+                $request,
+                $datos,
+                &$logoNuevoPublicId
+            ) {
+                $oferta = OfertaEmpleo::create(
+                    collect($datos)->except('logo')->all()
+                );
 
-                // Subir logo si existe //
                 if ($request->hasFile('logo')) {
-                    $logo   = $request->file('logo');
-                    $nombre = 'OfertaEmpleo_' . $oferta->id . '_' . Str::uuid() . '.' . $logo->extension();
-                    $rutaNueva = $logo->storeAs('imagenes', $nombre, 'public');
+                    $cloudinary = app(CloudinaryService::class);
 
-                    if (!$rutaNueva) {
-                        throw new \RuntimeException('No se pudo guardar el logo.');
-                    }
+                    $archivo = $cloudinary->subirArchivo(
+                        $request->file('logo'),
+                        'logos',
+                        'image'
+                    );
 
-                    $oferta->logo = Storage::url($rutaNueva);
+                    $logoNuevoPublicId = $archivo['public_id'];
+
+                    $oferta->logo = $archivo['url'];
+                    $oferta->logo_public_id = $archivo['public_id'];
+
                     $oferta->save();
                 }
 
                 return $oferta;
             });
         } catch (Throwable $e) {
-            $this->borrarArchivo($rutaNueva);
+            if ($logoNuevoPublicId) {
+                $this->eliminarLogoCloudinary($logoNuevoPublicId);
+            }
+
             report($e);
 
             return response()->json([
@@ -210,7 +221,6 @@ class OfertaEmpleoController extends Controller
             ], 500);
         }
 
-        // Auditoría: oferta creada //
         LogService::registrar(
             $actor->id,
             'crear-oferta',
@@ -221,7 +231,7 @@ class OfertaEmpleoController extends Controller
 
         return response()->json([
             'message' => 'Oferta de empleo creada correctamente.',
-            'data'    => $this->formatear($this->cargarRelaciones($oferta)),
+            'data' => $this->formatear($this->cargarRelaciones($oferta)),
         ], 201);
     }
 
@@ -231,51 +241,61 @@ class OfertaEmpleoController extends Controller
         $oferta = OfertaEmpleo::find($id);
 
         if (!$oferta) {
-            return response()->json(['message' => 'La oferta de empleo solicitada no existe o está eliminada.'], 404);
+            return response()->json([
+                'message' => 'La oferta de empleo solicitada no existe o está eliminada.'
+            ], 404);
         }
 
         $this->authorize('update', $oferta);
 
-        $actor   = $request->user();
-        $esAdmin = $actor->rol?->nombre === 'Administrador';
+        $actor = $request->user();
 
-        $datos = $this->validar($request, false);   // en update no se acepta usuario_id //
+        $datos = $this->validar($request, false);
 
-        // No permitir cambio de dueño //
         unset($datos['usuario_id']);
 
-        $oferta->fill(collect($datos)->except('logo')->all());
+        $oferta->fill(
+            collect($datos)->except('logo')->all()
+        );
 
         if (!$oferta->isDirty() && !$request->hasFile('logo')) {
             return response()->json([
                 'message' => 'No se realizaron cambios en la oferta de empleo.',
-                'data'    => $this->formatear($this->cargarRelaciones($oferta)),
+                'data' => $this->formatear($this->cargarRelaciones($oferta)),
             ]);
         }
 
-        $rutaNueva    = null;
-        $logoAnterior = null;
+        $logoNuevoPublicId = null;
+        $logoAnteriorPublicId = $oferta->logo_public_id;
 
         try {
-            DB::transaction(function () use ($request, $oferta, &$rutaNueva, &$logoAnterior) {
-                // Subir logo nuevo (si viene) //
+            DB::transaction(function () use (
+                $request,
+                $oferta,
+                &$logoNuevoPublicId
+            ) {
                 if ($request->hasFile('logo')) {
-                    $logo   = $request->file('logo');
-                    $nombre = 'OfertaEmpleo_' . $oferta->id . '_' . Str::uuid() . '.' . $logo->extension();
-                    $rutaNueva = $logo->storeAs('imagenes', $nombre, 'public');
+                    $cloudinary = app(CloudinaryService::class);
 
-                    if (!$rutaNueva) {
-                        throw new \RuntimeException('No se pudo guardar el logo.');
-                    }
+                    $archivo = $cloudinary->subirArchivo(
+                        $request->file('logo'),
+                        'logos',
+                        'image'
+                    );
 
-                    $logoAnterior = $oferta->logo;
-                    $oferta->logo = Storage::url($rutaNueva);
+                    $logoNuevoPublicId = $archivo['public_id'];
+
+                    $oferta->logo = $archivo['url'];
+                    $oferta->logo_public_id = $archivo['public_id'];
                 }
 
                 $oferta->save();
             });
         } catch (Throwable $e) {
-            $this->borrarArchivo($rutaNueva);
+            if ($logoNuevoPublicId) {
+                $this->eliminarLogoCloudinary($logoNuevoPublicId);
+            }
+
             report($e);
 
             return response()->json([
@@ -283,12 +303,14 @@ class OfertaEmpleoController extends Controller
             ], 500);
         }
 
-        // Borrar el logo viejo solo tras un save exitoso //
-        if ($logoAnterior && $logoAnterior !== $oferta->logo) {
-            $this->borrarArchivo($logoAnterior);
+        // Eliminar el logo anterior solamente después de guardar el nuevo.
+        if (
+            $logoAnteriorPublicId &&
+            $logoAnteriorPublicId !== $logoNuevoPublicId
+        ) {
+            $this->eliminarLogoCloudinary($logoAnteriorPublicId);
         }
 
-        // Auditoría: oferta actualizada //
         LogService::registrar(
             $actor->id,
             'actualizar-oferta',
@@ -299,7 +321,7 @@ class OfertaEmpleoController extends Controller
 
         return response()->json([
             'message' => 'Oferta de empleo actualizada correctamente.',
-            'data'    => $this->formatear($this->cargarRelaciones($oferta->fresh())),
+            'data' => $this->formatear($this->cargarRelaciones($oferta->fresh())),
         ]);
     }
 
@@ -419,7 +441,8 @@ class OfertaEmpleoController extends Controller
         }
 
         $etiqueta       = $this->etiqueta($oferta);
-        $logo           = $oferta->logo;
+        $logo = $oferta->logo;
+        $logoPublicId = $oferta->logo_public_id;
         $idEliminado    = $oferta->id;
         $tituloEliminado = $oferta->titulo;
 
@@ -433,7 +456,12 @@ class OfertaEmpleoController extends Controller
             ], 500);
         }
 
-        $this->borrarArchivo($logo);
+        if ($logoPublicId) {
+            $this->eliminarLogoCloudinary($logoPublicId);
+        } else {
+            // Compatibilidad con logos antiguos almacenados localmente.
+            $this->borrarArchivo($logo);
+        }
 
         // Auditoría: borrado físico de oferta //
         LogService::registrar(
@@ -505,6 +533,22 @@ class OfertaEmpleoController extends Controller
         ];
     }
 
+    private function eliminarLogoCloudinary(?string $publicId): void
+    {
+        if (!$publicId) {
+            return;
+        }
+
+        try {
+            app(CloudinaryService::class)->borrarArchivo(
+                $publicId,
+                'image'
+            );
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+
     // Texto legible para mensajes de éxito //
     private function etiqueta(OfertaEmpleo $oferta): string
     {
@@ -517,9 +561,15 @@ class OfertaEmpleoController extends Controller
         return $ruta ? Str::after($ruta, '/storage/') : null;
     }
 
-    // Devuelve URL pública si el archivo existe, si no null //
+    // Devuelve URL pública si el archivo existe en disco o es una URL de Cloudinary //
     private function urlSiExiste(?string $ruta): ?string
     {
+        if (!$ruta) return null;
+
+        if (str_starts_with($ruta, 'http')) {
+            return $ruta;
+        }
+
         $relativa = $this->relativa($ruta);
 
         return ($relativa && Storage::disk('public')->exists($relativa))

@@ -22,14 +22,16 @@ class Perfil extends Model
         'habilidades',
         'ciudad',
         'cv',
+        'cv_public_id',
         'foto',
+        'foto_public_id',
     ];
 
     protected $casts = [
-        'experiencia' => 'integer',   // se guarda como int //
+        'experiencia' => 'integer',
     ];
 
-    public function usuario(): BelongsTo   // Dueño del perfil; sin withTrashed() para que whereHas('usuario') oculte borrados //
+    public function usuario(): BelongsTo
     {
         return $this->belongsTo(Usuario::class);
     }

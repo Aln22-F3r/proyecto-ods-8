@@ -42,7 +42,7 @@ class DatabaseSeeder extends Seeder
 
         $this->command->info('  ✓ Roles: Candidato, Empresa, Administrador');
 
-        // ==================== USUARIO ADMIN (nivel 3 para probar todo) ==================== //
+        // ==================== USUARIO ADMIN ==================== //
 
         $admin = Usuario::updateOrCreate(
             ['correo' => 'admin@ejemplo.com'],
@@ -96,7 +96,7 @@ class DatabaseSeeder extends Seeder
 
         $this->command->info('  ✓ Empresa: empresa@ejemplo.com');
 
-        // ==================== USUARIO CANDIDATO (con CV para poder postularse) ==================== //
+        // ==================== USUARIO CANDIDATO ==================== //
 
         $candidato = Usuario::updateOrCreate(
             ['correo' => 'candidato@ejemplo.com'],
@@ -120,7 +120,14 @@ class DatabaseSeeder extends Seeder
                 'experiencia'      => 5,
                 'habilidades'      => 'PHP, Laravel, JavaScript, Vue, MySQL.',
                 'ciudad'           => 'Ciudad de México',
-                'cv'               => '/storage/cv/demo_cv.pdf',   // ruta ficticia para pruebas; el archivo real no existe pero la validación solo verifica que no sea null //
+
+                // CV ficticio para pruebas //
+                'cv'               => '/storage/cv/demo_cv.pdf',
+                'cv_public_id'     => null,
+
+                // Sin fotografía //
+                'foto'             => null,
+                'foto_public_id'   => null,
             ]
         );
 
@@ -150,13 +157,20 @@ class DatabaseSeeder extends Seeder
                 'tipo_empleo'       => 'Tiempo completo',
                 'fecha_publicacion' => now(),
                 'estado'            => 'Abierta',
+
+                // Logotipo //
                 'logo'              => null,
+                'logo_public_id'    => null,
+
+                // Destacado //
+                'destacada'         => false,
+                'destacada_hasta'   => null,
             ]
         );
 
         $this->command->info('  ✓ Oferta: "Desarrollador Laravel Senior" (Abierta)');
 
-        // ==================== POSTULACIÓN (candidato → oferta) ==================== //
+        // ==================== POSTULACIÓN ==================== //
 
         $postulacion = Postulacion::updateOrCreate(
             [
@@ -164,7 +178,7 @@ class DatabaseSeeder extends Seeder
                 'oferta_empleo_id' => $oferta->id,
             ],
             [
-                'cv'                => $perfilCandidato->cv,   // se copia el CV del perfil al momento de postularse //
+                'cv'                => $perfilCandidato->cv,
                 'fecha_postulacion' => now(),
                 'estado'            => 'Pendiente',
                 'comentario'        => 'Me interesa mucho esta oportunidad. Adjunto mi CV.',
@@ -173,7 +187,7 @@ class DatabaseSeeder extends Seeder
 
         $this->command->info('  ✓ Postulación: Juan Pérez → Desarrollador Laravel Senior (Pendiente)');
 
-        // ==================== LISTA DE DESEOS (candidato → oferta) ==================== //
+        // ==================== LISTA DE DESEOS ==================== //
 
         ListaDeseo::updateOrCreate(
             [
@@ -185,7 +199,7 @@ class DatabaseSeeder extends Seeder
 
         $this->command->info('  ✓ Lista de deseos: Juan Pérez → Desarrollador Laravel Senior');
 
-        // ==================== NOTIFICACIÓN (para la empresa por la nueva postulación) ==================== //
+        // ==================== NOTIFICACIÓN ==================== //
 
         Notificacion::updateOrCreate(
             [
@@ -202,7 +216,7 @@ class DatabaseSeeder extends Seeder
 
         $this->command->info('  ✓ Notificación: Empresa recibió aviso de nueva postulación');
 
-        // ==================== LOG (auditoría de la postulación) ==================== //
+        // ==================== LOG ==================== //
 
         Log::updateOrCreate(
             [

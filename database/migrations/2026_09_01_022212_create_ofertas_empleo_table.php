@@ -9,32 +9,44 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('ofertas_empleo', function (Blueprint $table) {
-            $table->id();   // identificador de la oferta //
+            $table->id();
 
             $table->foreignId('usuario_id')
                 ->nullable()
                 ->constrained('usuarios')
-                ->nullOnDelete();   // usuario que publica la oferta //
+                ->nullOnDelete();
 
             $table->foreignId('categoria_id')
-                ->constrained('categorias');   // categoría de la oferta //
+                ->constrained('categorias');
 
-            $table->string('titulo', 150);   // título de la oferta //
-            $table->text('descripcion');   // descripción del empleo //
-            $table->string('ubicacion', 150);   // ubicación del empleo //
-            $table->decimal('salario', 10, 2)->nullable();   // salario opcional //
-            $table->string('tipo_empleo', 50);   // modalidad o tipo de empleo //
-            $table->dateTime('fecha_publicacion');   // fecha de publicación //
-            $table->string('estado', 30);   // estado de la oferta //
-            $table->string('logo', 255)->nullable();   // logotipo opcional //
+            $table->string('titulo', 150);
+            $table->text('descripcion');
+            $table->string('ubicacion', 150);
+            $table->decimal('salario', 10, 2)->nullable();
+            $table->string('tipo_empleo', 50);
+            $table->dateTime('fecha_publicacion');
+            $table->string('estado', 30);
 
-            $table->timestamps();   // fechas de creación y actualización //
-            $table->softDeletes();   // fecha de eliminación lógica //
+            // Destacado de la oferta //
+            $table->boolean('destacada')
+                ->default(false);
+
+            $table->dateTime('destacada_hasta')
+                ->nullable();
+
+            $table->index('destacada');
+
+            // Logotipo //
+            $table->string('logo', 255)->nullable();
+            $table->string('logo_public_id', 255)->nullable();
+
+            $table->timestamps();
+            $table->softDeletes();
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('ofertas_empleo');   // elimina la tabla //
+        Schema::dropIfExists('ofertas_empleo');
     }
 };

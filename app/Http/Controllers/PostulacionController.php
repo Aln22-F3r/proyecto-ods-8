@@ -21,11 +21,11 @@ class PostulacionController extends Controller
 
     // Relaciones precargadas para respuestas uniformes //
     private const RELACIONES = [
-        'usuario:id,correo,rol_id',                    // el candidato (correo y rol) //
-        'usuario.perfil:usuario_id,nombre,apellido',   // nombre/apellido desde perfiles //
-        'ofertaEmpleo:id,usuario_id,titulo,estado',    // la oferta (título y estado) //
-        'ofertaEmpleo.usuario:id,correo,rol_id',       // la empresa dueña de la oferta //
-        'ofertaEmpleo.usuario.perfil:usuario_id,nombre', // nombre de la empresa desde perfiles //
+        'usuario:id,correo,rol_id',
+        'usuario.perfil:usuario_id,nombre,apellido,cv',
+        'ofertaEmpleo:id,usuario_id,titulo,estado',
+        'ofertaEmpleo.usuario:id,correo,rol_id',
+        'ofertaEmpleo.usuario.perfil:usuario_id,nombre',
     ];
 
     // ======================= LECTURA ======================= //
@@ -68,7 +68,6 @@ class PostulacionController extends Controller
         // Paginamos //
         $postulaciones = $query->orderByDesc('fecha_postulacion')->paginate(15);
 
-        // 🔥 LA MAGIA ESTÁ AQUÍ: Aplicamos el formateador a cada elemento de la página //
         $postulaciones->getCollection()->transform(function ($item) {
             return $this->formatear($item);
         });
@@ -513,7 +512,9 @@ class PostulacionController extends Controller
             'oferta'             => $postulacion->ofertaEmpleo?->titulo,
             'oferta_estado'      => $postulacion->ofertaEmpleo?->estado,
             'empresa'            => $postulacion->ofertaEmpleo?->usuario?->perfil?->nombre,   // empresa desde perfil //
-            'cv'                 => $this->urlSiExiste($postulacion->cv),
+            'cv' => $this->urlSiExiste(
+                $postulacion->usuario?->perfil?->cv ?? $postulacion->cv
+            ),
             'fecha_postulacion'  => $postulacion->fecha_postulacion?->timezone($zona)->format('d/m/Y H:i'),
             'estado'             => $postulacion->estado,
             'comentario'         => $postulacion->comentario,
@@ -533,7 +534,19 @@ class PostulacionController extends Controller
     // Devuelve URL pública si el archivo existe en disco, si no null //
     private function urlSiExiste(?string $ruta): ?string
     {
-        $relativa = $this->relativa($ruta);
+        if (!$ruta) {
+            return null;
+        }
+
+        // Las URLs de Cloudinary ya son públicas.
+        if (str_starts_with($ruta, 'http://') || str_starts_with($ruta, 'https://')) {
+            return $ruta;
+        }
+
+        // Compatibilidad con archivos almacenados localmente.
+        $relativa = str_contains($ruta, '/storage/')
+            ? Str::after($ruta, '/storage/')
+            : $ruta;
 
         return ($relativa && Storage::disk('public')->exists($relativa))
             ? Storage::url($relativa)

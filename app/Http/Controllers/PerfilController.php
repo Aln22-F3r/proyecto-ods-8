@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use App\Services\CloudinaryService;
 use Throwable;
 
 class PerfilController extends Controller
@@ -114,17 +115,20 @@ class PerfilController extends Controller
     // ================== LÓGICA COMPARTIDA ================== //
 
     // Actualización compartida entre 'update' y 'actualizarMiPerfil' //
+
     private function procesarActualizacion(Request $request, Perfil $perfil): JsonResponse
     {
         $actor = $request->user();
 
         if (!$this->puedeEditar($actor, $perfil)) {
-            return response()->json(['message' => 'No tienes permiso para modificar este perfil.'], 403);
+            return response()->json([
+                'message' => 'No tienes permiso para modificar este perfil.'
+            ], 403);
         }
 
         $datos = $this->validar($request);
 
-        // Solo campos de texto; cv y foto se manejan aparte por ser archivos //
+        // Solo campos de texto; cv y foto se manejan aparte //
         $perfil->fill(collect($datos)->except(['cv', 'foto'])->all());
 
         $archivoNuevo = $request->hasFile('cv') || $request->hasFile('foto');
@@ -133,56 +137,113 @@ class PerfilController extends Controller
         if (!$perfil->isDirty() && !$archivoNuevo) {
             return response()->json([
                 'message' => 'No se realizaron cambios en el perfil.',
-                'data'    => $this->formatearPerfil($perfil->fresh(['usuario.rol:id,nombre'])),
+                'data'    => $this->formatearPerfil(
+                    $perfil->fresh(['usuario.rol:id,nombre'])
+                ),
             ]);
         }
 
-        $archivosNuevos = [];      // para rollback si falla el save //
-        $archivosAnteriores = [];  // para borrar tras guardar con éxito //
+        $cloudinary = app(CloudinaryService::class);
+
+        // Identificadores de los archivos nuevos para rollback //
+        $archivosNuevos = [];
+
+        // Identificadores anteriores para eliminar después del UPDATE //
+        $archivosAnteriores = [];
 
         try {
-            // CV nuevo → guardar y encolar borrado del anterior //
+            // ==================== CV ==================== //
+
             if ($request->hasFile('cv')) {
-                $cv = $request->file('cv');
-                $nombreCv = 'Perfil_' . $perfil->id . '_cv_' . Str::uuid() . '.' . $cv->extension();
-                $rutaCv = $cv->storeAs('cv', $nombreCv, 'public');
-                $archivosNuevos[] = $rutaCv;
-                $archivosAnteriores[] = $perfil->cv;
-                $perfil->cv = Storage::url($rutaCv);
+                // Conservar identificador anterior //
+                if ($perfil->cv_public_id) {
+                    $archivosAnteriores[] = [
+                        'public_id' => $perfil->cv_public_id,
+                        'tipo'      => 'raw',
+                    ];
+                }
+
+                // Subir nuevo CV //
+                $archivo = $cloudinary->subirArchivo(
+                    $request->file('cv'),
+                    'cv',
+                    'raw'
+                );
+
+                $archivosNuevos[] = [
+                    'public_id' => $archivo['public_id'],
+                    'tipo'      => 'raw',
+                ];
+
+                $perfil->cv = $archivo['url'];
+                $perfil->cv_public_id = $archivo['public_id'];
             }
 
-            // Foto nueva → mismo patrón //
+            // ==================== FOTO ==================== //
+
             if ($request->hasFile('foto')) {
-                $foto = $request->file('foto');
-                $nombreFoto = 'Perfil_' . $perfil->id . '_' . Str::uuid() . '.' . $foto->extension();
-                $rutaFoto = $foto->storeAs('imagenes', $nombreFoto, 'public');
-                $archivosNuevos[] = $rutaFoto;
-                $archivosAnteriores[] = $perfil->foto;
-                $perfil->foto = Storage::url($rutaFoto);
+                // Conservar identificador anterior //
+                if ($perfil->foto_public_id) {
+                    $archivosAnteriores[] = [
+                        'public_id' => $perfil->foto_public_id,
+                        'tipo'      => 'image',
+                    ];
+                }
+
+                // Subir nueva fotografía //
+                $archivo = $cloudinary->subirArchivo(
+                    $request->file('foto'),
+                    'fotos',
+                    'image'
+                );
+
+                $archivosNuevos[] = [
+                    'public_id' => $archivo['public_id'],
+                    'tipo'      => 'image',
+                ];
+
+                $perfil->foto = $archivo['url'];
+                $perfil->foto_public_id = $archivo['public_id'];
             }
 
+            // Guardar cambios en la base de datos //
             $perfil->save();
         } catch (Throwable $e) {
             report($e);
 
-            // Rollback: borrar archivos recién guardados //
+            // Si falla la actualización, eliminar los archivos nuevos //
             foreach ($archivosNuevos as $archivo) {
-                Storage::disk('public')->delete($archivo);
+                $this->eliminarDeCloudinary(
+                    $cloudinary,
+                    $archivo['public_id'],
+                    $archivo['tipo']
+                );
             }
 
-            return response()->json(['message' => 'No se pudo actualizar el perfil. Intenta de nuevo.'], 500);
+            return response()->json([
+                'message' => 'No se pudo actualizar el perfil. Intenta de nuevo.',
+            ], 500);
         }
 
-        // Borrar archivos anteriores solo si el save fue exitoso //
+        // ==================== LIMPIEZA DE ARCHIVOS ANTERIORES ==================== //
+
+        // Solo se eliminan después de guardar correctamente el nuevo perfil //
         foreach ($archivosAnteriores as $archivo) {
-            $this->borrarArchivo($archivo);
+            $this->eliminarDeCloudinary(
+                $cloudinary,
+                $archivo['public_id'],
+                $archivo['tipo']
+            );
         }
 
         return response()->json([
             'message' => 'Perfil actualizado correctamente.',
-            'data'    => $this->formatearPerfil($perfil->fresh(['usuario.rol:id,nombre'])),
+            'data'    => $this->formatearPerfil(
+                $perfil->fresh(['usuario.rol:id,nombre'])
+            ),
         ]);
     }
+
 
     // ================== AUTORIZACIÓN ================== //
 
@@ -258,9 +319,35 @@ class PerfilController extends Controller
         return $ruta ? Str::after($ruta, '/storage/') : null;
     }
 
-    // Devuelve URL pública si el archivo existe en disco, si no null //
+
+    // Elimina un recurso de Cloudinary sin interrumpir la actualización si ocurre un error durante la limpieza. //
+    private function eliminarDeCloudinary(
+        CloudinaryService $cloudinary,
+        ?string $publicId,
+        string $tipo
+    ): void {
+        if (!$publicId) {
+            return;
+        }
+
+        try {
+            $cloudinary->borrarArchivo($publicId, $tipo);
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+
+
+    // Devuelve URL pública si el archivo existe en disco o es una URL de Cloudinary //
     private function urlSiExiste(?string $ruta): ?string
     {
+        if (!$ruta) return null;
+
+        // Si ya es una URL de la nube (Cloudinary), la devolvemos tal cual //
+        if (str_starts_with($ruta, 'http')) {
+            return $ruta;
+        }
+
         $relativa = $this->relativa($ruta);
 
         return ($relativa && Storage::disk('public')->exists($relativa))
@@ -284,7 +371,7 @@ class PerfilController extends Controller
         return $request->validate([
             'nombre'           => ['sometimes', 'required', 'string', 'min:2', 'max:100'],
             'apellido'         => ['sometimes', 'nullable', 'string', 'min:2', 'max:100'],
-            'telefono'         => ['sometimes', 'nullable', 'digits_between:10,20'],
+            'telefono' => ['sometimes', 'nullable', 'string', 'regex:/^[\+]?[(]?[0-9]{1,4}[)]?[-\s\.]?[0-9]{1,4}[-\s\.]?[0-9]{1,9}$/'],
             'profesion_oficio' => ['sometimes', 'nullable', 'string', 'min:3', 'max:100'],
             'descripcion'      => ['sometimes', 'nullable', 'string', 'min:10'],
             'experiencia'      => ['sometimes', 'nullable', 'integer', 'min:0', 'max:60'],

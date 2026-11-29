@@ -27,13 +27,14 @@ class OfertaEmpleo extends Model
         'destacada',
         'destacada_hasta',
         'logo',
+        'logo_public_id',
     ];
 
     protected $casts = [
-        'salario'         => 'decimal:2',
+        'salario'           => 'decimal:2',
         'fecha_publicacion' => 'datetime',
-        'destacada'       => 'boolean',
-        'destacada_hasta' => 'datetime',
+        'destacada'         => 'boolean',
+        'destacada_hasta'   => 'datetime',
     ];
 
     public function usuario(): BelongsTo
@@ -56,7 +57,7 @@ class OfertaEmpleo extends Model
         return $this->hasMany(ListaDeseo::class);
     }
 
-    public function pagos(): HasMany   // nuevo: historial de pagos de esta oferta //
+    public function pagos(): HasMany
     {
         return $this->hasMany(Pago::class);
     }

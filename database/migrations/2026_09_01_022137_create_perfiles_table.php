@@ -17,17 +17,23 @@ return new class extends Migration
                 ->constrained('usuarios')
                 ->cascadeOnDelete();
 
-            $table->string('nombre', 100);                       // obligatorio, min 2 //
-            $table->string('apellido', 100)->nullable();         // opcional //
-            $table->string('telefono', 20)->nullable();          // solo dígitos //
+            $table->string('nombre', 100);
+            $table->string('apellido', 100)->nullable();
+            $table->string('telefono', 20)->nullable();
 
-            $table->string('profesion_oficio', 100)->nullable(); // ej. "Ing. Sistemas" //
-            $table->text('descripcion')->nullable();             // bio libre //
-            $table->unsignedInteger('experiencia')->nullable();  // años, 0-60 //
-            $table->text('habilidades')->nullable();             // texto libre //
-            $table->string('ciudad', 100)->nullable();           // residencia //
-            $table->string('cv', 255)->nullable();               // ruta del PDF/DOC en disco //
-            $table->string('foto', 255)->nullable();             // ruta de la imagen en disco //
+            $table->string('profesion_oficio', 100)->nullable();
+            $table->text('descripcion')->nullable();
+            $table->unsignedInteger('experiencia')->nullable();
+            $table->text('habilidades')->nullable();
+            $table->string('ciudad', 100)->nullable();
+
+            // Currículum //
+            $table->string('cv', 255)->nullable();
+            $table->string('cv_public_id', 255)->nullable();
+
+            // Fotografía //
+            $table->string('foto', 255)->nullable();
+            $table->string('foto_public_id', 255)->nullable();
 
             $table->timestamps();
         });
