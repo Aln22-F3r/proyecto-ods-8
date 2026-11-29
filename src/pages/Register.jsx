@@ -1,7 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { authService } from "../services/authService";
 import { useAuth } from "../context/AuthContext";
+import ReCAPTCHA from "react-google-recaptcha";
 
 const Register = () => {
   const [roles, setRoles] = useState([]);
@@ -15,7 +16,10 @@ const Register = () => {
   const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
-  const { login } = useAuth(); // Para hacer login automático después de registrarse
+  const { login } = useAuth();
+
+  // Referencia para manipular el widget de reCAPTCHA (obtener token y resetear) //
+  const recaptchaRef = useRef(null);
 
   // Cargar los roles al montar el componente //
   useEffect(() => {
@@ -39,23 +43,38 @@ const Register = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+
+    // 1. Verificar que el usuario haya completado el reCAPTCHA //
+    const recaptchaToken = recaptchaRef.current.getValue();
+    if (!recaptchaToken) {
+      setError("Por favor, marca la casilla de verificación para continuar.");
+      return;
+    }
+
     setLoading(true);
 
     try {
-      // El backend ya devuelve un token al registrarse //
-      const data = await authService.register(formData);
+      // 2. Incluir el token en los datos a enviar al backend //
+      const payload = { ...formData, "g-recaptcha-response": recaptchaToken };
+
+      const data = await authService.register(payload);
 
       // Guardamos la sesión automáticamente //
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.usuario));
 
-      // Redirigimos al dashboard y recargamos para que el AuthContext se entere //
+      // Redirigimos al dashboard //
       window.location.href = "/dashboard";
     } catch (err) {
       setError(
         err.response?.data?.message ||
           "Error al registrar usuario. Verifica los datos.",
       );
+
+      // 3. Si hay un error (ej. correo repetido), reseteamos el reCAPTCHA //
+      if (recaptchaRef.current) {
+        recaptchaRef.current.reset();
+      }
     } finally {
       setLoading(false);
     }
@@ -96,6 +115,7 @@ const Register = () => {
               ))}
             </select>
           </div>
+
           <div>
             <label className="block text-sm font-medium text-gray-700">
               Nombre / Razón Social
@@ -109,6 +129,7 @@ const Register = () => {
               required
             />
           </div>
+
           <div>
             <label className="block text-sm font-medium text-gray-700">
               Correo Electrónico
@@ -122,6 +143,7 @@ const Register = () => {
               required
             />
           </div>
+
           <div>
             <label className="block text-sm font-medium text-gray-700">
               Contraseña
@@ -137,10 +159,18 @@ const Register = () => {
             />
           </div>
 
+          {/* Componente de reCAPTCHA de Google */}
+          <div className="flex justify-center pt-2">
+            <ReCAPTCHA
+              ref={recaptchaRef}
+              sitekey={import.meta.env.VITE_RECAPTCHA_SITE_KEY}
+            />
+          </div>
+
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-green-600 text-white rounded-md py-2 hover:bg-green-700 transition disabled:bg-gray-400"
+            className="w-full bg-green-600 text-white rounded-md py-2 hover:bg-green-700 transition disabled:bg-gray-400 mt-4"
           >
             {loading ? "Registrando..." : "Registrarse"}
           </button>
