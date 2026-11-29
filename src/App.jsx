@@ -6,6 +6,9 @@ import Register from "./pages/Register";
 import OfertaDetail from "./pages/OfertaDetail";
 import MisPostulaciones from "./pages/MisPostulaciones";
 import PostulacionesRecibidas from "./pages/PostulacionesRecibidas";
+import MiPerfil from "./pages/MiPerfil";
+import MisOfertas from "./pages/MisOfertas";
+import CrearOferta from "./pages/CrearOferta";
 import { useAuth } from "./context/AuthContext";
 
 const ProtectedRoute = ({ children }) => {
@@ -46,6 +49,38 @@ function App() {
           element={
             <ProtectedRoute>
               <PostulacionesRecibidas />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/mi-perfil"
+          element={
+            <ProtectedRoute>
+              <MiPerfil />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/mis-ofertas"
+          element={
+            <ProtectedRoute>
+              <MisOfertas />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/crear-oferta"
+          element={
+            <ProtectedRoute>
+              <CrearOferta />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/editar-oferta/:id"
+          element={
+            <ProtectedRoute>
+              <CrearOferta />
             </ProtectedRoute>
           }
         />

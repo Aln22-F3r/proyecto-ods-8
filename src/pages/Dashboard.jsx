@@ -58,14 +58,17 @@ const Dashboard = () => {
                     Revisa el estado de tus aplicaciones.
                   </span>
                 </Link>
-                <button className="bg-gray-50 text-gray-700 p-4 rounded border border-gray-200 text-left hover:bg-gray-100 transition">
+                <Link
+                  to="/mi-perfil"
+                  className="bg-gray-50 text-gray-700 p-4 rounded border border-gray-200 text-left hover:bg-gray-100 transition block"
+                >
                   <span className="block font-bold text-lg mb-1">
                     Mi Perfil
                   </span>
                   <span className="text-sm">
                     Actualiza tu CV y datos de contacto.
                   </span>
-                </button>
+                </Link>
               </div>
             </div>
           )}
@@ -77,14 +80,17 @@ const Dashboard = () => {
                 Administra tus ofertas publicadas y revisa a los candidatos.
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-                <button className="bg-green-50 text-green-700 p-4 rounded border border-green-200 text-left hover:bg-green-100 transition">
+                <Link
+                  to="/mis-ofertas"
+                  className="bg-green-50 text-green-700 p-4 rounded border border-green-200 text-left hover:bg-green-100 transition block"
+                >
                   <span className="block font-bold text-lg mb-1">
                     Mis Ofertas
                   </span>
                   <span className="text-sm">
                     Crea, edita o destaca tus ofertas de empleo.
                   </span>
-                </button>
+                </Link>
                 <Link
                   to="/postulaciones-recibidas"
                   className="bg-blue-50 text-blue-700 p-4 rounded border border-blue-200 text-left hover:bg-blue-100 transition block"

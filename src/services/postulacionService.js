@@ -20,4 +20,13 @@ export const postulacionService = {
     const response = await apiClient.get("/empresa/postulaciones");
     return response.data;
   },
+
+  // Para la Empresa: actualizar el estado de una postulación //
+  actualizarEstado: async (postulacionId, estado) => {
+    const response = await apiClient.put(
+      `/empresa/postulaciones/${postulacionId}`,
+      { estado },
+    );
+    return response.data;
+  },
 };

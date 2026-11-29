@@ -3,7 +3,9 @@ import { Link } from "react-router-dom";
 const OfertaCard = ({ oferta }) => {
   // Si la oferta tiene logo, lo usamos; si no, un placeholder //
   const logoUrl = oferta.logo
-    ? `http://localhost:8000${oferta.logo}`
+    ? oferta.logo.startsWith("http")
+      ? oferta.logo
+      : `http://localhost:8000${oferta.logo}`
     : "https://via.placeholder.com/100?text=Sin+Logo";
 
   return (

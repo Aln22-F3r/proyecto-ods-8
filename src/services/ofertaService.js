@@ -1,16 +1,65 @@
 import apiClient from "../api/client";
 
 export const ofertaService = {
-  // Obtiene la lista de ofertas para la página principal //
+  // ==================== OFERTAS PÚBLICAS ==================== //
+
   getOfertas: async (categoriaId = null) => {
     const params = categoriaId ? { categoria_id: categoriaId } : {};
-    const response = await apiClient.get("/ofertas-publicas", { params });
-    return response.data; // Devuelve el objeto con data, links, meta, etc.
+
+    const response = await apiClient.get("/ofertas-publicas", {
+      params,
+    });
+
+    return response.data;
   },
 
-  // Obtiene el detalle de una oferta específica //
+  // ==================== DETALLE DE OFERTA ==================== //
+
   getOfertaById: async (id) => {
-    const response = await apiClient.get(`/ofertas-publicas/${id}`);
+    const response = await apiClient.get(`/empresa/ofertas/${id}`);
+
     return response.data.data;
+  },
+
+  // ==================== OFERTAS DE LA EMPRESA ==================== //
+
+  getMisOfertas: async () => {
+    const response = await apiClient.get("/empresa/ofertas");
+
+    return response.data;
+  },
+
+  // ==================== CREAR OFERTA ==================== //
+
+  crearOferta: async (formData) => {
+    const response = await apiClient.post("/empresa/ofertas", formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
+
+    return response.data;
+  },
+
+  // ==================== ACTUALIZAR OFERTA ==================== //
+
+  actualizarOferta: async (id, formData) => {
+    formData.append("_method", "PUT");
+
+    const response = await apiClient.post(`/empresa/ofertas/${id}`, formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
+
+    return response.data;
+  },
+
+  // ==================== ELIMINAR OFERTA ==================== //
+
+  eliminarOferta: async (id) => {
+    const response = await apiClient.delete(`/empresa/ofertas/${id}`);
+
+    return response.data;
   },
 };
