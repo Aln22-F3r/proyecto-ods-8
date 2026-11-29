@@ -15,9 +15,9 @@ export const ofertaService = {
 
   // ==================== DETALLE DE OFERTA ==================== //
 
+  // Obtiene el detalle de una oferta específica (PÚBLICO) //
   getOfertaById: async (id) => {
-    const response = await apiClient.get(`/empresa/ofertas/${id}`);
-
+    const response = await apiClient.get(`/ofertas-publicas/${id}`);
     return response.data.data;
   },
 
