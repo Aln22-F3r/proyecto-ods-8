@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Usuario;
 use App\Services\LogService;
+use App\Rules\Recaptcha; // <-- NUEVO IMPORT
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -108,6 +109,9 @@ class AuthController extends Controller
             'ciudad'           => ['nullable', 'string', 'max:100'],
             'cv'               => ['nullable', 'string', 'max:255'],
             'foto'             => ['nullable', 'string', 'max:255'],
+
+            // Validación del token de reCAPTCHA //
+            'g-recaptcha-response' => ['required', new Recaptcha],
         ], [
             'rol_id.required'         => 'Debes seleccionar si te registras como candidato o empresa.',
             'rol_id.exists'           => 'El rol seleccionado no es válido para auto-registro.',
@@ -119,6 +123,7 @@ class AuthController extends Controller
             'nombre.required'         => 'El nombre es obligatorio.',
             'telefono.digits_between' => 'El teléfono debe tener entre 10 y 20 dígitos.',
             'experiencia.integer'     => 'La experiencia debe ser un número entero.',
+            'g-recaptcha-response.required' => 'Por favor, verifica que no eres un robot.',
         ]);
 
         // Extrae solo los campos que van a la tabla perfiles //
