@@ -524,6 +524,8 @@ class OfertaEmpleoController extends Controller
             'fecha_publicacion'    => $oferta->fecha_publicacion?->toDateTimeString(),
             'estado'               => $oferta->estado,
             'logo'                 => $this->urlSiExiste($oferta->logo),
+            'destacada'            => $oferta->destacada,
+            'destacada_hasta'      => $oferta->destacada_hasta,
             'postulaciones_count'  => $oferta->postulaciones_count ?? 0,
             'lista_deseos_count'   => $oferta->lista_deseos_count ?? 0,
             'created_at'           => $oferta->created_at?->timezone($zona)->toDateTimeString(),
