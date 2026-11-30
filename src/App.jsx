@@ -11,6 +11,7 @@ import MisOfertas from "./pages/MisOfertas";
 import CrearOferta from "./pages/CrearOferta";
 import { useAuth } from "./context/AuthContext";
 import AuthCallback from "./pages/AuthCallback";
+import MisFavoritos from "./pages/MisFavoritos";
 
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
@@ -83,6 +84,14 @@ function App() {
           element={
             <ProtectedRoute>
               <CrearOferta />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/mis-favoritos"
+          element={
+            <ProtectedRoute>
+              <MisFavoritos />
             </ProtectedRoute>
           }
         />

@@ -94,6 +94,28 @@ const MisOfertas = () => {
     );
   }
 
+  const handleCambiarEstado = async (id, estadoActual) => {
+    if (eliminando || destacando) return;
+
+    const nuevoEstado = estadoActual === "Abierta" ? "Cerrada" : "Abierta";
+    const confirmar = window.confirm(
+      `¿Seguro que deseas ${nuevoEstado === "Cerrada" ? "CERRAR" : "REABRIR"} esta oferta?`,
+    );
+
+    if (!confirmar) return;
+
+    try {
+      // Usamos un estado local de carga rápido (puedes usar el de eliminando o crear uno nuevo) //
+      setEliminando(id);
+      await ofertaService.cambiarEstado(id, nuevoEstado);
+      await fetchOfertas();
+    } catch (error) {
+      alert(error.response?.data?.message || "Error al cambiar el estado.");
+    } finally {
+      setEliminando(null);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gray-50 p-4 sm:p-8">
       <div className="max-w-5xl mx-auto">
@@ -171,7 +193,13 @@ const MisOfertas = () => {
 
                       {/* Estado */}
                       <td className="p-4">
-                        <span className="px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium">
+                        <span
+                          className={`px-2 py-1 rounded-full text-xs font-bold ${
+                            oferta.estado === "Abierta"
+                              ? "bg-green-100 text-green-700"
+                              : "bg-red-100 text-red-700"
+                          }`}
+                        >
                           {oferta.estado}
                         </span>
                       </td>
@@ -210,6 +238,22 @@ const MisOfertas = () => {
                             {eliminando === oferta.id
                               ? "Eliminando..."
                               : "Eliminar"}
+                          </button>
+
+                          <button
+                            onClick={() =>
+                              handleCambiarEstado(oferta.id, oferta.estado)
+                            }
+                            disabled={
+                              eliminando !== null || destacando !== null
+                            }
+                            className={`text-sm font-medium hover:underline disabled:opacity-50 ${
+                              oferta.estado === "Abierta"
+                                ? "text-orange-500"
+                                : "text-green-600"
+                            }`}
+                          >
+                            {oferta.estado === "Abierta" ? "Cerrar" : "Reabrir"}
                           </button>
 
                           {/* Destacar oferta */}

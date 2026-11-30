@@ -58,6 +58,19 @@ const Dashboard = () => {
                     Revisa el estado de tus aplicaciones.
                   </span>
                 </Link>
+
+                <Link
+                  to="/mis-favoritos"
+                  className="bg-red-50 text-red-700 p-4 rounded border border-red-200 text-left hover:bg-red-100 transition block"
+                >
+                  <span className="block font-bold text-lg mb-1">
+                    Mis Favoritos
+                  </span>
+                  <span className="text-sm">
+                    Ofertas que has guardado para después.
+                  </span>
+                </Link>
+
                 <Link
                   to="/mi-perfil"
                   className="bg-gray-50 text-gray-700 p-4 rounded border border-gray-200 text-left hover:bg-gray-100 transition block"

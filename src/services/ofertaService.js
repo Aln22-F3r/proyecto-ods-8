@@ -62,4 +62,11 @@ export const ofertaService = {
 
     return response.data;
   },
+
+  cambiarEstado: async (id, nuevoEstado) => {
+    const response = await apiClient.patch(`/empresa/ofertas/${id}/estado`, {
+      estado: nuevoEstado,
+    });
+    return response.data;
+  },
 };

@@ -68,6 +68,13 @@ const OfertaDetail = () => {
 
   // Lógica para decidir qué mostrar en el botón de acción //
   const renderAccion = () => {
+    if (oferta.estado === "Cerrada") {
+      return (
+        <div className="bg-red-50 text-red-700 border border-red-200 px-6 py-3 rounded-lg text-lg font-bold">
+          Esta oferta está cerrada. Ya no acepta postulaciones.
+        </div>
+      );
+    }
     if (oferta.es_mi_oferta) {
       return (
         <div className="bg-gray-100 text-gray-600 px-6 py-3 rounded-lg text-lg font-bold">
