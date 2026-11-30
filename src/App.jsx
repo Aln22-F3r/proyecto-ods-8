@@ -10,6 +10,7 @@ import MiPerfil from "./pages/MiPerfil";
 import MisOfertas from "./pages/MisOfertas";
 import CrearOferta from "./pages/CrearOferta";
 import { useAuth } from "./context/AuthContext";
+import AuthCallback from "./pages/AuthCallback";
 
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
@@ -27,6 +28,7 @@ function App() {
         <Route path="/oferta/:id" element={<OfertaDetail />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/auth/callback" element={<AuthCallback />} />
         {/* Ruta Protegida */}
         <Route
           path="/dashboard"

@@ -6,10 +6,11 @@ const Login = () => {
   const [correo, setCorreo] = useState("empresa@ejemplo.com"); // Pre-llenado para pruebas //
   const [password, setPassword] = useState("password123");
   const [error, setError] = useState("");
-  const { login } = useAuth();
 
+  const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+
   const expired = new URLSearchParams(location.search).get("expired");
 
   const handleSubmit = async (e) => {
@@ -37,6 +38,7 @@ const Login = () => {
             Tu sesión expiró. Vuelve a ingresar.
           </div>
         )}
+
         {error && (
           <div className="bg-red-100 text-red-700 p-2 rounded mb-4 text-sm">
             {error}
@@ -56,6 +58,7 @@ const Login = () => {
               required
             />
           </div>
+
           <div>
             <label className="block text-sm font-medium text-gray-700">
               Contraseña
@@ -68,6 +71,7 @@ const Login = () => {
               required
             />
           </div>
+
           <button
             type="submit"
             className="w-full bg-blue-600 text-white rounded-md py-2 hover:bg-blue-700 transition"
@@ -75,6 +79,24 @@ const Login = () => {
             Entrar
           </button>
         </form>
+
+        <div className="flex items-center gap-3 my-6">
+          <div className="flex-1 border-t border-gray-300"></div>
+          <span className="text-gray-400 text-sm">o</span>
+          <div className="flex-1 border-t border-gray-300"></div>
+        </div>
+
+        <a
+          href="http://localhost:8000/api/auth/google/redirect"
+          className="w-full bg-white border border-gray-300 text-gray-700 rounded-md py-2 flex items-center justify-center gap-2 hover:bg-gray-50 transition font-medium"
+        >
+          <img
+            src="https://www.svgrepo.com/show/475656/google-color.svg"
+            alt="Google"
+            className="w-5 h-5"
+          />
+          Continuar con Google
+        </a>
       </div>
     </div>
   );
