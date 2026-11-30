@@ -28,7 +28,9 @@ class OfertaEmpleoPolicy
             return true;    // empresa dueña ve la suya aunque esté cerrada //
         }
 
-        return $oferta->estado === 'Abierta';   // candidato/otros solo abiertas //
+        // Candidatos y otros usuarios autenticados pueden ver ofertas cerradas.
+        // La restricción para postularse ya se maneja en PostulacionController.
+        return true;
     }
 
     // Empresa crea para sí; admin nivel 2+ crea para cualquier empresa //

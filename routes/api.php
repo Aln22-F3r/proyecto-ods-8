@@ -176,6 +176,7 @@ Route::prefix('empresa')
         Route::post('/ofertas',        [OfertaEmpleoController::class, 'store']);   // autoasignándose //
         Route::get('/ofertas/{id}',    [OfertaEmpleoController::class, 'show']);    // solo si es suya //
         Route::put('/ofertas/{id}',    [OfertaEmpleoController::class, 'update']);  // solo si es suya //
+        Route::patch('/ofertas/{id}/estado', [OfertaEmpleoController::class, 'cambiarEstado']);
         Route::delete('/ofertas/{id}', [OfertaEmpleoController::class, 'destroy']); // solo si es suya //
 
         // ==================== POSTULACIONES RECIBIDAS (solo sus ofertas) ==================== //

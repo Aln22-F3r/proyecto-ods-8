@@ -325,6 +325,46 @@ class OfertaEmpleoController extends Controller
         ]);
     }
 
+    // PATCH: empresa dueña abre o cierra su oferta; admin nivel 2+ también puede //
+    public function cambiarEstado(Request $request, $id)
+    {
+        $oferta = OfertaEmpleo::find($id);
+
+        if (!$oferta) {
+            return response()->json(['message' => 'La oferta no existe o está eliminada.'], 404);
+        }
+
+        // Reutilizamos la policy de update (dueño de la oferta o admin) //
+        $this->authorize('update', $oferta);
+
+        $datos = $request->validate([
+            'estado' => ['required', 'in:Abierta,Cerrada'],
+        ], [
+            'estado.required' => 'Debes enviar el nuevo estado.',
+            'estado.in'       => 'El estado debe ser Abierta o Cerrada.',
+        ]);
+
+        // Si se intenta reabrir una oferta ya vencida, podríamos bloquearlo aquí en el futuro //
+
+        $oferta->estado = $datos['estado'];
+        $oferta->save();
+
+        $accion = $oferta->estado === 'Cerrada' ? 'cerró' : 'reabrió';
+
+        LogService::registrar(
+            $request->user()->id,
+            'cambiar-estado-oferta',
+            "Se {$accion} la oferta «{$oferta->titulo}».",
+            'ofertas_empleo',
+            $oferta->id
+        );
+
+        return response()->json([
+            'message' => "La oferta ahora está {$oferta->estado}.",
+            'data'    => $this->formatear($this->cargarRelaciones($oferta)),
+        ]);
+    }
+
     // ======================= BORRADO ======================= //
 
     // DELETE: empresa dueña o admin nivel 3 hacen soft delete //
