@@ -12,6 +12,11 @@ import CrearOferta from "./pages/CrearOferta";
 import { useAuth } from "./context/AuthContext";
 import AuthCallback from "./pages/AuthCallback";
 import MisFavoritos from "./pages/MisFavoritos";
+import AdminRoute from "./guards/AdminRoute";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminUsuarios from "./pages/admin/AdminUsuarios";
+import AdminOfertas from "./pages/admin/AdminOfertas";
+import AdminLogs from "./pages/admin/AdminLogs";
 
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
@@ -93,6 +98,38 @@ function App() {
             <ProtectedRoute>
               <MisFavoritos />
             </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            <AdminRoute>
+              <AdminDashboard />
+            </AdminRoute>
+          }
+        />
+        <Route
+          path="/admin/usuarios"
+          element={
+            <AdminRoute>
+              <AdminUsuarios />
+            </AdminRoute>
+          }
+        />
+        <Route
+          path="/admin/ofertas"
+          element={
+            <AdminRoute>
+              <AdminOfertas />
+            </AdminRoute>
+          }
+        />
+        <Route
+          path="/admin/logs"
+          element={
+            <AdminRoute>
+              <AdminLogs />
+            </AdminRoute>
           }
         />
       </Routes>

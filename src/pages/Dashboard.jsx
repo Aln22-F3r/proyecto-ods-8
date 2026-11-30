@@ -122,18 +122,18 @@ const Dashboard = () => {
           {/* VISTA PARA ADMINISTRADOR */}
           {user?.rol === "Administrador" && (
             <div className="space-y-4">
-              <p className="text-gray-600">Tienes acceso total al sistema.</p>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
-                <div className="bg-purple-50 text-purple-700 p-4 rounded border border-purple-200 text-center font-bold cursor-pointer hover:bg-purple-100 transition">
-                  Usuarios
-                </div>
-                <div className="bg-purple-50 text-purple-700 p-4 rounded border border-purple-200 text-center font-bold cursor-pointer hover:bg-purple-100 transition">
-                  Ofertas
-                </div>
-                <div className="bg-purple-50 text-purple-700 p-4 rounded border border-purple-200 text-center font-bold cursor-pointer hover:bg-purple-100 transition">
-                  Pagos
-                </div>
-              </div>
+              <p className="text-gray-600 mb-4">
+                Tienes acceso total al sistema. Desde aquí puedes gestionar
+                usuarios, ofertas, revisar la auditoría y los pagos.
+              </p>
+
+              {/* Botón directo al Panel de Administración */}
+              <Link
+                to="/admin"
+                className="bg-slate-800 text-white px-8 py-4 rounded-lg font-bold inline-flex items-center justify-center w-full md:w-auto hover:bg-slate-700 transition shadow-lg text-lg gap-2"
+              >
+                🛡️ Ir al Panel de Administración
+              </Link>
             </div>
           )}
         </div>
