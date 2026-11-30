@@ -27,14 +27,17 @@ const PostulacionesRecibidas = () => {
   }, []);
 
   // Actualizar el estado de una postulación //
-  const cambiarEstado = async (post, nuevoEstado) => {
-    const confirmado = window.confirm(
-      `¿Estás seguro de que deseas ${
-        nuevoEstado === "Aceptada" ? "aceptar" : "rechazar"
-      } esta postulación?`,
-    );
-
-    if (!confirmado) return;
+  // Actualizar el estado de una postulación //
+  const cambiarEstado = async (post, nuevoEstado, silencioso = false) => {
+    // Si no es silencioso, pedimos confirmación //
+    if (!silencioso) {
+      const confirmado = window.confirm(
+        `¿Estás seguro de que deseas ${
+          nuevoEstado === "Aceptada" ? "aceptar" : "rechazar"
+        } esta postulación?`,
+      );
+      if (!confirmado) return;
+    }
 
     try {
       setActualizandoId(post.id);
@@ -45,7 +48,6 @@ const PostulacionesRecibidas = () => {
         post.id,
         nuevoEstado,
       );
-
       const actualizada = response.data || response;
 
       setPostulaciones((prev) =>
@@ -54,14 +56,16 @@ const PostulacionesRecibidas = () => {
         ),
       );
 
-      setMensaje(
-        `La postulación se ha ${
-          nuevoEstado === "Aceptada" ? "aceptado" : "rechazado"
-        } correctamente.`,
-      );
+      // Si no es silencioso, mostramos mensaje de éxito //
+      if (!silencioso) {
+        setMensaje(
+          `La postulación se ha ${
+            nuevoEstado === "Aceptada" ? "aceptado" : "rechazado"
+          } correctamente.`,
+        );
+      }
     } catch (error) {
       console.error("Error al actualizar postulación", error);
-
       setError(
         error.response?.data?.message ||
           "No se pudo actualizar el estado de la postulación.",
@@ -236,6 +240,12 @@ const PostulacionesRecibidas = () => {
                               href={post.cv}
                               target="_blank"
                               rel="noreferrer"
+                              onClick={() => {
+                                // Si el estado es Pendiente, lo pasamos a "En revisión" silenciosamente //
+                                if (post.estado === "Pendiente") {
+                                  cambiarEstado(post, "En revisión", true);
+                                }
+                              }}
                               className="inline-flex items-center justify-center gap-2
                                 text-sm font-semibold text-blue-700
                                 bg-blue-50 hover:bg-blue-100
