@@ -30,6 +30,9 @@ Route::get('/roles/registro', [RolController::class, 'registro']);
 Route::get('/ofertas-publicas', [OfertaEmpleoController::class, 'publicIndex']);
 Route::get('/ofertas-publicas/{id}', [OfertaEmpleoController::class, 'show']);
 
+Route::get('/auth/google/redirect', [AuthController::class, 'redirectToGoogle']);
+Route::get('/auth/google/callback', [AuthController::class, 'handleGoogleCallback']);
+
 // ==================== RUTAS AUTENTICADAS (cualquier rol) ==================== //
 
 Route::middleware(['auth:sanctum', 'usuario.activo'])->group(function () {

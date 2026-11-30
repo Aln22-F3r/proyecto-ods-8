@@ -4,13 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Models\Usuario;
 use App\Services\LogService;
-use App\Rules\Recaptcha; // <-- NUEVO IMPORT
+use App\Rules\Recaptcha;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Laravel\Socialite\Facades\Socialite;
+use Illuminate\Support\Str;
+use App\Models\Rol;
 
 class AuthController extends Controller
 {
@@ -222,6 +225,77 @@ class AuthController extends Controller
         return response()->json([
             'message' => 'Sesión cerrada correctamente.',
         ], 200);
+    }
+
+    // GET /auth/google/redirect: Redirige al usuario a la pantalla de Google //
+    public function redirectToGoogle()
+    {
+        // stateless() es importante en APIs porque no usamos sesiones web //
+        return Socialite::driver('google')->stateless()->redirect();
+    }
+
+    // GET /auth/google/callback: Google nos devuelve al usuario aquí //
+    public function handleGoogleCallback()
+    {
+        try {
+            $googleUser = Socialite::driver('google')->stateless()->user();
+        } catch (\Exception $e) {
+            return redirect(config('app.frontend_url') . '/login?error=google_failed');
+        }
+
+        // 1. Buscar si el usuario ya existe en nuestra BD //
+        $usuario = Usuario::with('rol')->where('correo', $googleUser->getEmail())->first();
+
+        if (!$usuario) {
+            // 2. Si no existe, lo creamos automáticamente como Candidato //
+            $rolCandidato = Rol::where('nombre', 'Candidato')->first();
+
+            // Generamos una contraseña aleatoria porque inicia sesión con Google //
+            $usuario = Usuario::create([
+                'rol_id'         => $rolCandidato->id,
+                'correo'         => $googleUser->getEmail(),
+                'password'       => Hash::make(Str::random(24)),
+                'nivel'          => null,
+                'estado'         => true,
+                'fecha_registro' => now(),
+            ]);
+
+            // Separar el nombre completo en nombre y apellido //
+            $nombreCompleto = explode(' ', $googleUser->getName());
+            $nombre = $nombreCompleto[0];
+            $apellido = count($nombreCompleto) > 1 ? implode(' ', array_slice($nombreCompleto, 1)) : '';
+
+            // Crear el perfil básico //
+            $usuario->perfil()->create([
+                'nombre'   => $nombre,
+                'apellido' => $apellido,
+                'foto'     => $googleUser->getAvatar(), // Guardamos la URL de Google //
+            ]);
+
+            $usuario->load(['rol', 'perfil']);
+
+            // Auditoría: nuevo registro por Google //
+            LogService::registrar(
+                $usuario->id,
+                'registro-google',
+                "Nuevo registro desde Google como {$usuario->rol->nombre}.",
+                'usuarios',
+                $usuario->id
+            );
+        }
+
+        // 3. Validar que la cuenta no esté bloqueada //
+        if (!$usuario->estado) {
+            return redirect(config('app.frontend_url') . '/login?error=cuenta_deshabilitada');
+        }
+
+        // 4. Generar token Sanctum //
+        $token = $usuario->createToken('auth-token')->plainTextToken;
+
+        // 5. Redirigir al Frontend con el token y los datos del usuario //
+        $usuarioData = urlencode(json_encode($this->formatearUsuario($usuario)));
+
+        return redirect(config('app.frontend_url') . "/auth/callback?token={$token}&user={$usuarioData}");
     }
 
     // Formato uniforme de usuario para login/register/me //
