@@ -3,13 +3,10 @@ import apiClient from "../api/client";
 export const ofertaService = {
   // ==================== OFERTAS PÚBLICAS ==================== //
 
-  getOfertas: async (categoriaId = null) => {
-    const params = categoriaId ? { categoria_id: categoriaId } : {};
-
-    const response = await apiClient.get("/ofertas-publicas", {
-      params,
-    });
-
+  // Obtiene la lista de ofertas para la página principal //
+  getOfertas: async (params = {}) => {
+    // params puede incluir { search: "Laravel", categoria_id: 1 } //
+    const response = await apiClient.get("/ofertas-publicas", { params });
     return response.data;
   },
 

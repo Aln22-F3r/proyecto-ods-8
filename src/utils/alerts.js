@@ -49,3 +49,13 @@ export const showConfirm = async (
   });
   return result.isConfirmed;
 };
+
+export const showInfo = (title, text = "") => {
+  return Swal.fire({
+    ...baseConfig,
+    icon: "info",
+    title,
+    text,
+    confirmButtonText: "Entendido",
+  });
+};

@@ -3,6 +3,17 @@ import { Link } from "react-router-dom";
 import { postulacionService } from "../services/postulacionService";
 import { showSuccess, showError, showConfirm } from "../utils/alerts";
 import Spinner from "../components/Spinner";
+import Navbar from "../components/Navbar";
+import {
+  ChevronLeft,
+  FileText,
+  CheckCircle2,
+  XCircle,
+  Inbox,
+  Clock,
+  Users,
+  ExternalLink,
+} from "lucide-react";
 
 const PostulacionesRecibidas = () => {
   const [postulaciones, setPostulaciones] = useState([]);
@@ -29,15 +40,13 @@ const PostulacionesRecibidas = () => {
   }, []);
 
   // Actualizar el estado de una postulación //
-  // Actualizar el estado de una postulación //
   const cambiarEstado = async (post, nuevoEstado, silencioso = false) => {
-    // Si no es silencioso, pedimos confirmación //
     if (!silencioso) {
       const confirmado = await showConfirm(
         `¿${nuevoEstado === "Aceptada" ? "Aceptar" : "Rechazar"} postulación?`,
         `¿Estás seguro de que deseas ${
           nuevoEstado === "Aceptada" ? "aceptar" : "rechazar"
-        } esta postulación?`,
+        } a ${post.usuario}?`,
         nuevoEstado === "Aceptada" ? "Sí, aceptar" : "Sí, rechazar",
       );
 
@@ -59,24 +68,21 @@ const PostulacionesRecibidas = () => {
         ),
       );
 
-      // Si no es silencioso, mostramos mensaje de éxito //
       if (!silencioso) {
         showSuccess(
           nuevoEstado === "Aceptada"
             ? "Postulación aceptada"
             : "Postulación rechazada",
-          `La postulación se ha ${
+          `La postulación de ${post.usuario} se ha ${
             nuevoEstado === "Aceptada" ? "aceptado" : "rechazado"
           } correctamente.`,
         );
       }
     } catch (error) {
       console.error("Error al actualizar postulación", error);
-
       showError(
         "Error al actualizar postulación",
-        error.response?.data?.message ||
-          "No se pudo actualizar el estado de la postulación.",
+        error.response?.data?.message || "No se pudo actualizar el estado.",
       );
     } finally {
       setActualizandoId(null);
@@ -86,70 +92,80 @@ const PostulacionesRecibidas = () => {
   // Colores correspondientes a cada estado //
   const obtenerEstiloEstado = (estado) => {
     const estilos = {
-      Pendiente: "bg-blue-50 text-blue-700 border-blue-200",
-      "En revisión": "bg-amber-50 text-amber-700 border-amber-200",
-      Aceptada: "bg-green-50 text-green-700 border-green-200",
-      Rechazada: "bg-red-50 text-red-700 border-red-200",
-      Retirada: "bg-gray-100 text-gray-600 border-gray-200",
+      Pendiente: "bg-blue-100 text-blue-800 border-blue-300",
+      "En revisión": "bg-amber-100 text-amber-800 border-amber-300",
+      Aceptada: "bg-green-100 text-green-800 border-green-300",
+      Rechazada: "bg-red-100 text-red-800 border-red-300",
+      Retirada: "bg-slate-100 text-slate-700 border-slate-300",
     };
-
-    return estilos[estado] || "bg-gray-100 text-gray-600 border-gray-200";
+    return estilos[estado] || "bg-slate-100 text-slate-700 border-slate-300";
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex justify-center items-center">
-        <Spinner />
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-gray-50 p-6 md:p-8">
-      <div className="max-w-6xl mx-auto">
-        {/* Encabezado */}
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-8">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-800">
-              Postulaciones recibidas
-            </h1>
-            <p className="text-sm text-gray-500 mt-1">
-              Administra y revisa los candidatos de tus ofertas laborales.
-            </p>
-          </div>
+    <div className="min-h-screen bg-slate-50 flex flex-col">
+      <Navbar />
 
+      <main className="max-w-6xl mx-auto px-4 py-10 flex-1 w-full">
+        {/* Encabezado */}
+        <div className="flex items-center gap-4 mb-8 pb-6 border-b border-slate-200">
           <Link
             to="/dashboard"
-            className="inline-flex items-center justify-center gap-2
-              text-sm font-semibold text-gray-600
-              bg-white border border-gray-200
-              hover:bg-gray-100 rounded-lg px-4 py-2
-              transition-colors"
+            title="Volver a mi panel"
+            className="p-2.5 bg-white rounded-full border border-slate-300 shadow-sm hover:bg-slate-100 hover:border-slate-400 active:scale-90 transition-all duration-150"
           >
-            ← Volver al panel
+            <ChevronLeft className="w-5 h-5 text-slate-700" />
           </Link>
+
+          <div className="flex items-center gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
+              <Users className="w-6 h-6 text-blue-600" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-800 tracking-tight">
+                  Postulaciones Recibidas
+                </h1>
+                {!loading && (
+                  <span className="text-xs font-bold text-slate-600 bg-white px-3 py-1 rounded-full border border-slate-300 shadow-xs">
+                    {postulaciones.length}{" "}
+                    {postulaciones.length === 1 ? "recibida" : "recibidas"}
+                  </span>
+                )}
+              </div>
+              <p className="text-slate-500 text-sm mt-0.5">
+                Administra y revisa a los candidatos de tus ofertas laborales.
+              </p>
+            </div>
+          </div>
         </div>
 
-        {/* Contenido */}
-        {postulaciones.length === 0 ? (
-          <div className="bg-white p-10 text-center rounded-xl shadow-sm border border-gray-200">
-            <div className="text-4xl mb-3">📄</div>
-            <h2 className="text-lg font-semibold text-gray-700">
+        {loading ? (
+          <div className="py-20 flex justify-center">
+            <Spinner />
+          </div>
+        ) : postulaciones.length === 0 ? (
+          /* Estado Vacío */
+          <div className="bg-white p-12 lg:p-20 text-center rounded-3xl border-[1.5px] border-slate-300 shadow-[0_2px_10px_-2px_rgba(15,23,42,0.08)] flex flex-col items-center justify-center mt-6">
+            <div className="w-20 h-20 bg-slate-100 border border-slate-200 rounded-full flex items-center justify-center mb-6">
+              <Inbox className="w-10 h-10 text-slate-400" />
+            </div>
+            <h2 className="text-2xl font-bold text-slate-800 mb-2.5">
               Todavía no hay postulaciones
             </h2>
-            <p className="text-sm text-gray-500 mt-2">
-              Cuando alguien se postule a tus ofertas, aparecerá aquí.
+            <p className="text-slate-500 max-w-md mx-auto text-base leading-relaxed">
+              Cuando alguien se postule a tus ofertas, aparecerá aquí para que
+              puedas revisar su perfil y CV.
             </p>
           </div>
         ) : (
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-            {/* Resumen */}
-            <div className="px-5 py-4 border-b border-gray-100 flex justify-between items-center">
+          /* Tabla de Postulaciones */
+          <div className="bg-white rounded-2xl shadow-[0_2px_10px_-2px_rgba(15,23,42,0.08)] border-[1.5px] border-slate-300 overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200 bg-gradient-to-r from-slate-50 to-indigo-50/30 flex justify-between items-center">
               <div>
-                <h2 className="font-semibold text-gray-800">
-                  Lista de candidatos
+                <h2 className="font-bold text-slate-800 text-lg">
+                  Lista de Candidatos
                 </h2>
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
                   {postulaciones.length}{" "}
                   {postulaciones.length === 1
                     ? "postulación recibida"
@@ -158,77 +174,72 @@ const PostulacionesRecibidas = () => {
               </div>
             </div>
 
-            {/* Tabla */}
             <div className="overflow-x-auto">
               <table className="w-full min-w-[950px] text-left border-collapse">
-                <thead className="bg-gray-50">
+                <thead className="bg-slate-50/70 border-b border-slate-200">
                   <tr>
-                    <th className="px-5 py-4 text-xs font-bold uppercase tracking-wide text-gray-500">
+                    <th className="px-6 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500">
                       Candidato
                     </th>
-
-                    <th className="px-5 py-4 text-xs font-bold uppercase tracking-wide text-gray-500">
-                      Oferta laboral
+                    <th className="px-6 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Oferta
                     </th>
-
-                    <th className="px-5 py-4 text-xs font-bold uppercase tracking-wide text-gray-500">
-                      Fecha de aplicación
+                    <th className="px-6 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Fecha
                     </th>
-
-                    <th className="px-5 py-4 text-xs font-bold uppercase tracking-wide text-gray-500">
+                    <th className="px-6 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500">
                       Estado
                     </th>
-
-                    <th className="px-5 py-4 text-xs font-bold uppercase tracking-wide text-gray-500 text-center">
+                    <th className="px-6 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-500 text-center">
                       Acciones
                     </th>
                   </tr>
                 </thead>
 
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-slate-200/80">
                   {postulaciones.map((post) => (
                     <tr
                       key={post.id}
-                      className="hover:bg-gray-50 transition-colors"
+                      className="hover:bg-slate-50/90 transition-colors"
                     >
                       {/* Candidato */}
-                      <td className="px-5 py-4">
-                        <div className="font-semibold text-gray-800">
+                      <td className="px-6 py-5">
+                        <div className="font-bold text-slate-800">
                           {post.usuario || "Candidato"}
                         </div>
-                        <div className="text-sm text-gray-500 mt-1">
+                        <div className="text-sm text-slate-500 mt-0.5">
                           {post.correo}
                         </div>
                       </td>
 
                       {/* Oferta */}
-                      <td className="px-5 py-4">
-                        <span className="text-sm font-medium text-gray-700">
+                      <td className="px-6 py-5">
+                        <span className="text-sm font-semibold text-slate-700">
                           {post.oferta}
                         </span>
                       </td>
 
                       {/* Fecha */}
-                      <td className="px-5 py-4">
-                        <span className="text-sm text-gray-500">
+                      <td className="px-6 py-5">
+                        <div className="text-xs font-medium text-slate-500 inline-flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200/80">
+                          <Clock className="w-3.5 h-3.5 text-slate-400" />
                           {post.fecha_postulacion}
-                        </span>
+                        </div>
                       </td>
 
                       {/* Estado */}
-                      <td className="px-5 py-4">
+                      <td className="px-6 py-5">
                         <span
-                          className={`inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold border ${obtenerEstiloEstado(
-                            post.estado,
-                          )}`}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${obtenerEstiloEstado(post.estado)}`}
                         >
+                          <span className="w-1.5 h-1.5 rounded-full bg-current opacity-80" />
                           {post.estado}
                         </span>
                       </td>
 
                       {/* Acciones */}
-                      <td className="px-5 py-4">
-                        <div className="flex flex-col gap-3 min-w-[190px]">
+                      <td className="px-6 py-5">
+                        <div className="flex flex-col gap-2 min-w-[205px] items-center">
                           {/* Ver CV */}
                           {post.cv ? (
                             <a
@@ -236,22 +247,19 @@ const PostulacionesRecibidas = () => {
                               target="_blank"
                               rel="noreferrer"
                               onClick={() => {
-                                // Si el estado es Pendiente, lo pasamos a "En revisión" silenciosamente //
                                 if (post.estado === "Pendiente") {
                                   cambiarEstado(post, "En revisión", true);
                                 }
                               }}
-                              className="inline-flex items-center justify-center gap-2
-                                text-sm font-semibold text-blue-700
-                                bg-blue-50 hover:bg-blue-100
-                                border border-blue-100 rounded-lg
-                                px-3 py-2 transition-colors"
+                              className="w-full inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 rounded-xl px-3 py-2 active:scale-95 transition-all duration-150 cursor-pointer"
                             >
-                              Ver CV
+                              <FileText className="w-4 h-4 shrink-0" />
+                              <span>Ver Currículum</span>
+                              <ExternalLink className="w-3.5 h-3.5 opacity-70 shrink-0" />
                             </a>
                           ) : (
-                            <span className="text-gray-400 text-sm italic text-center">
-                              Sin CV
+                            <span className="text-slate-400 text-xs sm:text-sm italic bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200/70 w-full text-center">
+                              Sin CV adjunto
                             </span>
                           )}
 
@@ -259,29 +267,33 @@ const PostulacionesRecibidas = () => {
                           {["Pendiente", "En revisión"].includes(
                             post.estado,
                           ) && (
-                            <div className="grid grid-cols-2 gap-2">
+                            <div className="grid grid-cols-2 gap-2 w-full mt-0.5">
                               <button
                                 onClick={() => cambiarEstado(post, "Aceptada")}
                                 disabled={actualizandoId !== null}
-                                className="px-3 py-2 text-sm font-semibold
-                                  text-white bg-green-600 hover:bg-green-700
-                                  rounded-lg transition-colors
-                                  disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="flex items-center justify-center gap-1 px-3 py-2 text-xs sm:text-sm font-bold text-white bg-green-600 hover:bg-green-700 active:scale-95 rounded-xl transition-all duration-150 disabled:opacity-50 cursor-pointer shadow-2xs"
                               >
-                                {actualizandoId === post.id ? "..." : "Aceptar"}
+                                {actualizandoId === post.id ? (
+                                  "..."
+                                ) : (
+                                  <>
+                                    <CheckCircle2 className="w-4 h-4" /> Aceptar
+                                  </>
+                                )}
                               </button>
 
                               <button
                                 onClick={() => cambiarEstado(post, "Rechazada")}
                                 disabled={actualizandoId !== null}
-                                className="px-3 py-2 text-sm font-semibold
-                                  text-white bg-red-600 hover:bg-red-700
-                                  rounded-lg transition-colors
-                                  disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="flex items-center justify-center gap-1 px-3 py-2 text-xs sm:text-sm font-bold text-white bg-red-600 hover:bg-red-700 active:scale-95 rounded-xl transition-all duration-150 disabled:opacity-50 cursor-pointer shadow-2xs"
                               >
-                                {actualizandoId === post.id
-                                  ? "..."
-                                  : "Rechazar"}
+                                {actualizandoId === post.id ? (
+                                  "..."
+                                ) : (
+                                  <>
+                                    <XCircle className="w-4 h-4" /> Rechazar
+                                  </>
+                                )}
                               </button>
                             </div>
                           )}
@@ -290,7 +302,7 @@ const PostulacionesRecibidas = () => {
                           {["Aceptada", "Rechazada", "Retirada"].includes(
                             post.estado,
                           ) && (
-                            <span className="text-xs text-gray-400 text-center">
+                            <span className="text-xs font-semibold text-slate-400 text-center mt-1">
                               Proceso finalizado
                             </span>
                           )}
@@ -303,7 +315,7 @@ const PostulacionesRecibidas = () => {
             </div>
           </div>
         )}
-      </div>
+      </main>
     </div>
   );
 };

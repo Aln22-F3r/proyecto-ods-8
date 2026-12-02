@@ -2,7 +2,15 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { postulacionService } from "../services/postulacionService";
 import Spinner from "../components/Spinner";
+import Navbar from "../components/Navbar";
 import { showError } from "../utils/alerts";
+import {
+  Building2,
+  Calendar,
+  ChevronLeft,
+  FileText,
+  Search,
+} from "lucide-react";
 
 const MisPostulaciones = () => {
   const [postulaciones, setPostulaciones] = useState([]);
@@ -27,85 +35,116 @@ const MisPostulaciones = () => {
     fetchPostulaciones();
   }, []);
 
-  const getEstadoColor = (estado) => {
+  // Función para los colores de los estados (estilo pastel con bordes) //
+  const getEstadoBadge = (estado) => {
     switch (estado) {
       case "Aceptada":
-        return "bg-green-100 text-green-700 border-green-200";
+        return "bg-green-100 text-green-800 border-green-300";
       case "Rechazada":
-        return "bg-red-100 text-red-700 border-red-200";
+        return "bg-red-100 text-red-800 border-red-300";
       case "En revisión":
-        return "bg-yellow-100 text-yellow-700 border-yellow-200";
+        return "bg-amber-100 text-amber-800 border-amber-300";
       case "Retirada":
-        return "bg-gray-100 text-gray-700 border-gray-200";
+        return "bg-slate-100 text-slate-700 border-slate-300";
       default:
-        return "bg-blue-100 text-blue-700 border-blue-200";
+        return "bg-blue-100 text-blue-800 border-blue-300";
     }
   };
 
-  if (loading)
-    return (
-      <div className="p-12 flex justify-center">
-        <Spinner />
-      </div>
-    );
-
   return (
-    <div className="min-h-screen bg-gray-50 p-8">
-      <div className="max-w-4xl mx-auto">
-        <div className="flex justify-between items-center mb-6">
-          <h1 className="text-2xl font-bold text-gray-800">
-            Mis Postulaciones
-          </h1>
-          <Link to="/dashboard" className="text-blue-600 hover:underline">
-            ← Volver al panel
+    <div className="min-h-screen bg-slate-50 flex flex-col">
+      <Navbar />
+
+      <main className="max-w-5xl mx-auto px-4 py-10 flex-1 w-full">
+        {/* Encabezado */}
+        <div className="flex items-center gap-4 mb-8 pb-6 border-b border-slate-200">
+          <Link
+            to="/dashboard"
+            title="Volver a mi panel"
+            className="p-2.5 bg-white rounded-full border border-slate-300 shadow-sm hover:bg-slate-100 hover:border-slate-400 active:scale-90 transition-all duration-150"
+          >
+            <ChevronLeft className="w-5 h-5 text-slate-700" />
           </Link>
+
+          <div className="flex items-center gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
+              <FileText className="w-6 h-6 text-blue-600" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-800 tracking-tight">
+                  Mis Postulaciones
+                </h1>
+                {!loading && (
+                  <span className="text-xs font-bold text-slate-600 bg-white px-3 py-1 rounded-full border border-slate-300 shadow-xs">
+                    {postulaciones.length}{" "}
+                    {postulaciones.length === 1 ? "aplicación" : "aplicaciones"}
+                  </span>
+                )}
+              </div>
+              <p className="text-slate-500 text-sm mt-0.5">
+                Da seguimiento al estado de tus aplicaciones laborales.
+              </p>
+            </div>
+          </div>
         </div>
 
-        {postulaciones.length === 0 ? (
-          <div className="bg-white p-8 text-center rounded-lg shadow text-gray-500">
-            Aún no te has postulado a ninguna oferta. <br />
+        {loading ? (
+          <div className="py-20 flex justify-center">
+            <Spinner />
+          </div>
+        ) : postulaciones.length === 0 ? (
+          /* Estado Vacío */
+          <div className="bg-white p-12 lg:p-20 text-center rounded-3xl border-[1.5px] border-slate-300 shadow-[0_2px_10px_-2px_rgba(15,23,42,0.08)] flex flex-col items-center justify-center mt-6">
+            <div className="w-20 h-20 bg-blue-50 border border-blue-100 rounded-full flex items-center justify-center mb-6">
+              <FileText className="w-10 h-10 text-blue-400" />
+            </div>
+            <h2 className="text-2xl font-bold text-slate-800 mb-2.5">
+              Aún no tienes postulaciones
+            </h2>
+            <p className="text-slate-500 max-w-md mx-auto mb-8 text-base leading-relaxed">
+              Explora nuestro catálogo, encuentra la oferta perfecta para ti y
+              envía tu currículum en un solo clic.
+            </p>
             <Link
               to="/"
-              className="text-blue-600 hover:underline mt-2 inline-block"
+              className="inline-flex items-center gap-2 bg-indigo-600 text-white px-7 py-3 rounded-xl font-bold hover:bg-indigo-700 active:scale-95 transition-all duration-150 shadow-md shadow-indigo-200"
             >
-              Explorar ofertas
+              <Search className="w-5 h-5" />
+              Explorar Catálogo
             </Link>
           </div>
         ) : (
+          /* Lista de Postulaciones */
           <div className="space-y-4">
             {postulaciones.map((postulacion) => (
               <div
                 key={postulacion.id}
-                className="bg-white p-6 rounded-lg shadow flex flex-col md:flex-row justify-between md:items-center gap-4"
+                className="bg-white p-6 rounded-2xl border-[1.5px] border-slate-300 shadow-[0_2px_10px_-2px_rgba(15,23,42,0.08)] hover:shadow-md hover:border-indigo-300 transition-all duration-200 flex flex-col md:flex-row justify-between md:items-center gap-6"
               >
-                <div>
-                  <h3 className="font-bold text-lg text-gray-800">
+                <div className="flex-1 min-w-0">
+                  <h3 className="font-bold text-xl text-slate-800 leading-snug">
                     {postulacion.oferta}
                   </h3>
-                  <p className="text-sm text-gray-600 font-medium">
-                    {postulacion.empresa}
+
+                  <p className="text-slate-600 font-medium flex items-center gap-2 mt-2">
+                    <Building2 className="w-4 h-4 text-slate-400 shrink-0" />
+                    <span className="truncate">
+                      {postulacion.empresa || "Empresa confidencial"}
+                    </span>
                   </p>
-                  <p className="text-xs text-gray-400 mt-2 flex items-center gap-1">
-                    <svg
-                      className="w-4 h-4"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2"
-                        d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                      ></path>
-                    </svg>
+
+                  <p className="text-xs font-medium text-slate-500 mt-3 flex items-center gap-2 bg-slate-50 w-fit px-3 py-1.5 rounded-lg border border-slate-200/80">
+                    <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     Aplicado el: {postulacion.fecha_postulacion}
                   </p>
                 </div>
-                <div>
+
+                <div className="flex-shrink-0 self-start md:self-center">
                   <span
-                    className={`px-4 py-1.5 rounded-full text-sm font-bold border ${getEstadoColor(postulacion.estado)}`}
+                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold border ${getEstadoBadge(postulacion.estado)}`}
                   >
+                    <span className="w-2 h-2 rounded-full bg-current opacity-75" />
                     {postulacion.estado}
                   </span>
                 </div>
@@ -113,7 +152,7 @@ const MisPostulaciones = () => {
             ))}
           </div>
         )}
-      </div>
+      </main>
     </div>
   );
 };
