@@ -67,16 +67,28 @@ class OfertaEmpleoController extends Controller
             'usuario.perfil:usuario_id,nombre',
         ])
             ->withCount(['postulaciones', 'listaDeseos'])
-            ->where('estado', 'Abierta')                  // Solo ofertas activas //
-            ->orderByDesc('destacada')                    // Las de pago aparecen primero //
+            ->where('estado', 'Abierta')
+            ->orderByDesc('destacada')
             ->orderByDesc('fecha_publicacion');
 
-        // Filtro opcional por categoría para la vista pública //
+        // Filtro por categoría //
         if ($request->filled('categoria_id')) {
             $query->where('categoria_id', $request->categoria_id);
         }
 
-        return response()->json($query->paginate(12)); // 12 por página para el grid de React //
+        // Filtro de búsqueda por texto (Título, Descripción o Nombre de la empresa) //
+        if ($request->filled('search')) {
+            $search = $request->input('search');
+            $query->where(function ($q) use ($search) {
+                $q->where('titulo', 'like', "%{$search}%")
+                    ->orWhere('descripcion', 'like', "%{$search}%")
+                    ->orWhereHas('usuario.perfil', function ($qPerfil) use ($search) {
+                        $qPerfil->where('nombre', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        return response()->json($query->paginate(12));
     }
 
     // GET /admin/ofertas/eliminados: solo admin nivel 3, lista soft-deleted //
