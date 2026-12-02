@@ -1,14 +1,13 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { postulacionService } from "../services/postulacionService";
+import { showSuccess, showError, showConfirm } from "../utils/alerts";
 import Spinner from "../components/Spinner";
 
 const PostulacionesRecibidas = () => {
   const [postulaciones, setPostulaciones] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actualizandoId, setActualizandoId] = useState(null);
-  const [mensaje, setMensaje] = useState("");
-  const [error, setError] = useState("");
 
   useEffect(() => {
     const fetchPostulaciones = async () => {
@@ -17,7 +16,10 @@ const PostulacionesRecibidas = () => {
         setPostulaciones(response.data || response);
       } catch (error) {
         console.error("Error al cargar postulaciones", error);
-        setError("No se pudieron cargar las postulaciones.");
+        showError(
+          "Error al cargar postulaciones",
+          "No se pudieron cargar las postulaciones.",
+        );
       } finally {
         setLoading(false);
       }
@@ -31,18 +33,19 @@ const PostulacionesRecibidas = () => {
   const cambiarEstado = async (post, nuevoEstado, silencioso = false) => {
     // Si no es silencioso, pedimos confirmación //
     if (!silencioso) {
-      const confirmado = window.confirm(
+      const confirmado = await showConfirm(
+        `¿${nuevoEstado === "Aceptada" ? "Aceptar" : "Rechazar"} postulación?`,
         `¿Estás seguro de que deseas ${
           nuevoEstado === "Aceptada" ? "aceptar" : "rechazar"
         } esta postulación?`,
+        nuevoEstado === "Aceptada" ? "Sí, aceptar" : "Sí, rechazar",
       );
+
       if (!confirmado) return;
     }
 
     try {
       setActualizandoId(post.id);
-      setError("");
-      setMensaje("");
 
       const response = await postulacionService.actualizarEstado(
         post.id,
@@ -58,7 +61,10 @@ const PostulacionesRecibidas = () => {
 
       // Si no es silencioso, mostramos mensaje de éxito //
       if (!silencioso) {
-        setMensaje(
+        showSuccess(
+          nuevoEstado === "Aceptada"
+            ? "Postulación aceptada"
+            : "Postulación rechazada",
           `La postulación se ha ${
             nuevoEstado === "Aceptada" ? "aceptado" : "rechazado"
           } correctamente.`,
@@ -66,7 +72,9 @@ const PostulacionesRecibidas = () => {
       }
     } catch (error) {
       console.error("Error al actualizar postulación", error);
-      setError(
+
+      showError(
+        "Error al actualizar postulación",
         error.response?.data?.message ||
           "No se pudo actualizar el estado de la postulación.",
       );
@@ -121,19 +129,6 @@ const PostulacionesRecibidas = () => {
             ← Volver al panel
           </Link>
         </div>
-
-        {/* Mensajes */}
-        {mensaje && (
-          <div className="mb-5 p-4 rounded-lg border border-green-200 bg-green-50 text-green-700 text-sm">
-            {mensaje}
-          </div>
-        )}
-
-        {error && (
-          <div className="mb-5 p-4 rounded-lg border border-red-200 bg-red-50 text-red-700 text-sm">
-            {error}
-          </div>
-        )}
 
         {/* Contenido */}
         {postulaciones.length === 0 ? (

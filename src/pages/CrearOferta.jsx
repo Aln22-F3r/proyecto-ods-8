@@ -3,6 +3,7 @@ import { useNavigate, Link, useParams } from "react-router-dom";
 import { ofertaService } from "../services/ofertaService";
 import { categoriaService } from "../services/categoriaService";
 import Spinner from "../components/Spinner";
+import { showSuccess, showError } from "../utils/alerts";
 
 const CrearOferta = () => {
   const navigate = useNavigate();
@@ -60,10 +61,12 @@ const CrearOferta = () => {
       } catch (error) {
         console.error("Error al cargar el formulario", error);
 
-        setError(
+        const mensaje =
           error.response?.data?.message ||
-            "No se pudieron cargar los datos de la oferta.",
-        );
+          "No se pudieron cargar los datos de la oferta.";
+
+        setError(mensaje);
+        showError("Error al cargar el formulario", mensaje);
       } finally {
         setLoading(false);
       }
@@ -118,20 +121,33 @@ const CrearOferta = () => {
         await ofertaService.crearOferta(data);
       }
 
+      await showSuccess(
+        modoEdicion ? "Oferta actualizada" : "Oferta publicada",
+        modoEdicion
+          ? "Los cambios se guardaron correctamente."
+          : "Tu oferta de empleo se publicó correctamente.",
+      );
+
       navigate("/mis-ofertas");
     } catch (error) {
       console.error("Error al guardar la oferta", error);
 
       const erroresValidacion = error.response?.data?.errors;
 
+      let mensaje;
+
       if (erroresValidacion) {
-        setError(Object.values(erroresValidacion).flat().join(" "));
+        mensaje = Object.values(erroresValidacion).flat().join(" ");
       } else {
-        setError(
+        mensaje =
           error.response?.data?.message ||
-            `Error al ${modoEdicion ? "actualizar" : "crear"} la oferta.`,
-        );
+          `Error al ${modoEdicion ? "actualizar" : "crear"} la oferta.`;
       }
+
+      showError(
+        `Error al ${modoEdicion ? "actualizar" : "crear"} la oferta`,
+        mensaje,
+      );
     } finally {
       setSaving(false);
     }
@@ -199,13 +215,6 @@ const CrearOferta = () => {
           onSubmit={handleSubmit}
           className="bg-white p-6 md:p-8 rounded-xl shadow-sm border border-gray-200 space-y-5"
         >
-          {/* Mensaje de error */}
-          {error && (
-            <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
-              {error}
-            </div>
-          )}
-
           {/* Logotipo */}
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-2">

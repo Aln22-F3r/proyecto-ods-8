@@ -4,6 +4,7 @@ import { ofertaService } from "../services/ofertaService";
 import { postulacionService } from "../services/postulacionService";
 import { useAuth } from "../context/AuthContext";
 import Spinner from "../components/Spinner";
+import { showSuccess, showError } from "../utils/alerts";
 
 const OfertaDetail = () => {
   const { id } = useParams();
@@ -40,11 +41,19 @@ const OfertaDetail = () => {
     try {
       setPostulando(true);
       await postulacionService.crear(oferta.id);
-      alert("¡Postulación enviada exitosamente!");
+
+      await showSuccess(
+        "¡Postulación enviada!",
+        "Tu postulación se ha enviado exitosamente.",
+      );
+
       fetchOferta(); // Recargamos para que el botón cambie de estado
     } catch (err) {
       // Muestra el mensaje exacto del backend (ej. "El candidato no tiene un CV...")
-      alert(err.response?.data?.message || "Error al postularse.");
+      showError(
+        "Error al postularse",
+        err.response?.data?.message || "Error al postularse.",
+      );
     } finally {
       setPostulando(false);
     }
@@ -115,18 +124,27 @@ const OfertaDetail = () => {
 
       <main className="max-w-4xl mx-auto px-4">
         <div className="bg-white rounded-lg shadow-md overflow-hidden p-8">
-          <div className="flex justify-between items-start mb-6">
+          <div className="flex items-center gap-6 mb-6">
+            {/* Logo de la empresa */}
+            <img
+              src={
+                oferta.logo || "https://via.placeholder.com/100?text=Sin+Logo"
+              }
+              alt={oferta.empresa}
+              className="w-24 h-24 object-contain bg-white border rounded-lg p-2 shadow-sm"
+            />
+
             <div>
               <h1 className="text-3xl font-bold text-gray-800">
                 {oferta.titulo}
               </h1>
               <p className="text-lg text-gray-600 mt-2">{oferta.empresa}</p>
+              <span
+                className={`inline-block mt-2 px-4 py-1 rounded-full text-sm font-bold ${oferta.estado === "Abierta" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}
+              >
+                {oferta.estado}
+              </span>
             </div>
-            <span
-              className={`px-4 py-1 rounded-full text-sm font-bold ${oferta.estado === "Abierta" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}
-            >
-              {oferta.estado}
-            </span>
           </div>
 
           <div className="grid grid-cols-2 gap-4 mb-8 bg-blue-50 p-4 rounded-lg">

@@ -1,6 +1,7 @@
 import { createContext, useState, useContext, useEffect } from "react";
 import { useAuth } from "./AuthContext";
 import { listaDeseoService } from "../services/listaDeseoService";
+import { showError } from "../utils/alerts";
 
 const FavoritosContext = createContext();
 
@@ -50,7 +51,7 @@ export const FavoritosProvider = ({ children }) => {
         setFavoritos(favoritos.filter((f) => f.id !== favoritoExistente.id));
       } else {
         // Si no existe, lo agregamos //
-        const nuevoFavorito = await listaDeseoService.agregarFavorito(ofertaId);
+        await listaDeseoService.agregarFavorito(ofertaId);
         // Recargamos para obtener el objeto completo con su ID //
         await cargarFavoritos();
       }
@@ -78,4 +79,10 @@ export const FavoritosProvider = ({ children }) => {
   );
 };
 
-export const useFavoritos = () => useContext(FavoritosContext);
+// Devuelve un valor seguro si se llama fuera del Provider //
+export const useFavoritos = () =>
+  useContext(FavoritosContext) || {
+    favoritos: [],
+    esFavorito: () => false,
+    toggleFavorito: () => {},
+  };

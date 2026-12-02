@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { adminService } from "../../services/adminService";
 import { useAuth } from "../../context/AuthContext";
 import Spinner from "../../components/Spinner";
+import { showError } from "../../utils/alerts";
 
 const AdminDashboard = () => {
   const { user, logout } = useAuth();
@@ -27,6 +28,11 @@ const AdminDashboard = () => {
         });
       } catch (error) {
         console.error("Error cargando estadísticas", error);
+        showError(
+          "Error al cargar las estadísticas",
+          error.response?.data?.message ||
+            "No se pudieron obtener los datos del sistema.",
+        );
       } finally {
         setLoading(false);
       }
@@ -35,8 +41,15 @@ const AdminDashboard = () => {
   }, []);
 
   const handleLogout = async () => {
-    await logout();
-    navigate("/login");
+    try {
+      await logout();
+      navigate("/login");
+    } catch (error) {
+      showError(
+        "Error al cerrar sesión",
+        error.response?.data?.message || "No se pudo cerrar la sesión.",
+      );
+    }
   };
 
   if (loading)

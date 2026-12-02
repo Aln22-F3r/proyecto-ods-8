@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { pagoService } from "../services/pagoService";
 import { ofertaService } from "../services/ofertaService";
 import StripeCheckoutModal from "../components/StripeCheckoutModal";
+import { showSuccess, showError, showConfirm } from "../utils/alerts";
 import Spinner from "../components/Spinner";
 
 const MisOfertas = () => {
@@ -34,18 +35,25 @@ const MisOfertas = () => {
   const handleEliminar = async (id) => {
     if (eliminando || destacando) return;
 
-    if (!window.confirm("¿Seguro que deseas eliminar esta oferta?")) {
-      return;
-    }
+    // Usamos showConfirm en lugar de window.confirm //
+    const confirmado = await showConfirm(
+      "¿Eliminar oferta?",
+      "La oferta se moverá a la papelera. Podrás restaurarla después.",
+      "Sí, eliminar",
+    );
+
+    if (!confirmado) return;
 
     try {
       setEliminando(id);
-
       await ofertaService.eliminarOferta(id);
       await fetchOfertas();
+      showSuccess("Oferta eliminada", "La oferta se ha movido a la papelera.");
     } catch (error) {
-      console.error("Error al eliminar oferta:", error);
-      alert(error.response?.data?.message || "Error al eliminar la oferta.");
+      showError(
+        "Error",
+        error.response?.data?.message || "No se pudo eliminar la oferta.",
+      );
     } finally {
       setEliminando(null);
     }
@@ -61,8 +69,7 @@ const MisOfertas = () => {
       const data = await pagoService.iniciarPagoDestacado(id);
       setCheckoutData(data);
     } catch (error) {
-      console.error("Error al iniciar pago:", error);
-      alert(error.response?.data?.message || "Error al iniciar el pago.");
+      showError("Error al iniciar pago", error.response?.data?.message);
     } finally {
       setDestacando(null);
     }
@@ -71,9 +78,10 @@ const MisOfertas = () => {
   // Pago completado //
   const handlePagoExitoso = async () => {
     setCheckoutData(null);
-
-    alert("¡Pago exitoso! Tu oferta ahora está destacada.");
-
+    showSuccess(
+      "¡Pago exitoso!",
+      "Tu oferta ahora está destacada en el catálogo.",
+    );
     await fetchOfertas();
   };
 
@@ -98,19 +106,33 @@ const MisOfertas = () => {
     if (eliminando || destacando) return;
 
     const nuevoEstado = estadoActual === "Abierta" ? "Cerrada" : "Abierta";
-    const confirmar = window.confirm(
-      `¿Seguro que deseas ${nuevoEstado === "Cerrada" ? "CERRAR" : "REABRIR"} esta oferta?`,
+
+    const confirmado = await showConfirm(
+      `¿${nuevoEstado === "Cerrada" ? "Cerrar" : "Reabrir"} oferta?`,
+      `¿Estás seguro de que deseas ${nuevoEstado === "Cerrada" ? "cerrar" : "reabrir"} esta oferta?`,
+      nuevoEstado === "Cerrada" ? "Sí, cerrar" : "Sí, reabrir",
     );
 
-    if (!confirmar) return;
+    if (!confirmado) return;
 
     try {
       // Usamos un estado local de carga rápido (puedes usar el de eliminando o crear uno nuevo) //
       setEliminando(id);
       await ofertaService.cambiarEstado(id, nuevoEstado);
       await fetchOfertas();
+
+      showSuccess(
+        nuevoEstado === "Cerrada" ? "Oferta cerrada" : "Oferta reabierta",
+        nuevoEstado === "Cerrada"
+          ? "La oferta se ha cerrado correctamente."
+          : "La oferta se ha reabierto correctamente.",
+      );
     } catch (error) {
-      alert(error.response?.data?.message || "Error al cambiar el estado.");
+      showError(
+        "Error al cambiar el estado",
+        error.response?.data?.message ||
+          "No se pudo cambiar el estado de la oferta.",
+      );
     } finally {
       setEliminando(null);
     }
@@ -253,7 +275,11 @@ const MisOfertas = () => {
                                 : "text-green-600"
                             }`}
                           >
-                            {oferta.estado === "Abierta" ? "Cerrar" : "Reabrir"}
+                            {eliminando === oferta.id
+                              ? "Procesando..."
+                              : oferta.estado === "Abierta"
+                                ? "Cerrar"
+                                : "Reabrir"}
                           </button>
 
                           {/* Destacar oferta */}

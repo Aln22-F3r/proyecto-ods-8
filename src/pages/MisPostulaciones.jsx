@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { postulacionService } from "../services/postulacionService";
 import Spinner from "../components/Spinner";
+import { showError } from "../utils/alerts";
 
 const MisPostulaciones = () => {
   const [postulaciones, setPostulaciones] = useState([]);
@@ -14,6 +15,11 @@ const MisPostulaciones = () => {
         setPostulaciones(response.data || response);
       } catch (error) {
         console.error("Error al cargar postulaciones", error);
+        showError(
+          "Error al cargar postulaciones",
+          error.response?.data?.message ||
+            "No se pudieron cargar tus postulaciones.",
+        );
       } finally {
         setLoading(false);
       }

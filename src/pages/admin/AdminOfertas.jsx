@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { adminService } from "../../services/adminService";
 import { useAuth } from "../../context/AuthContext";
 import Spinner from "../../components/Spinner";
+import { showSuccess, showError, showConfirm } from "../../utils/alerts";
 
 const AdminOfertas = () => {
   const { user } = useAuth();
@@ -35,6 +36,10 @@ const AdminOfertas = () => {
       setPage(pageNumber);
     } catch (error) {
       console.error("Error al cargar ofertas", error);
+      showError(
+        "Error al cargar las ofertas",
+        error.response?.data?.message || "No se pudieron cargar las ofertas.",
+      );
     } finally {
       setLoading(false);
     }
@@ -46,14 +51,27 @@ const AdminOfertas = () => {
 
   // Acción: Eliminar (Soft Delete) //
   const handleEliminar = async (id) => {
-    if (!window.confirm("¿Seguro que deseas enviar esta oferta a la papelera?"))
-      return;
+    const confirmado = await showConfirm(
+      "¿Enviar oferta a la papelera?",
+      "La oferta dejará de estar disponible, pero podrás restaurarla después.",
+      "Sí, eliminar",
+    );
+
+    if (!confirmado) return;
+
     try {
       setProcesando(true);
       await adminService.eliminarOferta(id);
+      await showSuccess(
+        "Oferta eliminada",
+        "La oferta se envió a la papelera.",
+      );
       await fetchOfertas(page, tab);
     } catch (error) {
-      alert(error.response?.data?.message || "Error al eliminar");
+      showError(
+        "Error al eliminar",
+        error.response?.data?.message || "No se pudo eliminar la oferta.",
+      );
     } finally {
       setProcesando(false);
     }
@@ -61,13 +79,27 @@ const AdminOfertas = () => {
 
   // Acción: Restaurar //
   const handleRestaurar = async (id) => {
-    if (!window.confirm("¿Seguro que deseas restaurar esta oferta?")) return;
+    const confirmado = await showConfirm(
+      "¿Restaurar oferta?",
+      "La oferta volverá a estar disponible en la sección de ofertas activas.",
+      "Sí, restaurar",
+    );
+
+    if (!confirmado) return;
+
     try {
       setProcesando(true);
       await adminService.restaurarOferta(id);
+      await showSuccess(
+        "Oferta restaurada",
+        "La oferta se restauró correctamente.",
+      );
       await fetchOfertas(page, tab);
     } catch (error) {
-      alert(error.response?.data?.message || "Error al restaurar");
+      showError(
+        "Error al restaurar",
+        error.response?.data?.message || "No se pudo restaurar la oferta.",
+      );
     } finally {
       setProcesando(false);
     }
@@ -75,20 +107,28 @@ const AdminOfertas = () => {
 
   // Acción: Borrado Físico //
   const handleEliminarDefinitivo = async (id) => {
-    if (
-      !window.confirm(
-        "⚠️ ¿Seguro que deseas eliminar DEFINITIVAMENTE esta oferta? Esta acción no se puede deshacer.",
-      )
-    )
-      return;
+    const confirmado = await showConfirm(
+      "¿Eliminar definitivamente?",
+      "Esta acción no se puede deshacer. La oferta se eliminará permanentemente.",
+      "Sí, eliminar definitivamente",
+    );
+
+    if (!confirmado) return;
+
     try {
       setProcesando(true);
       await adminService.eliminarOfertaDefinitivo(id);
+      await showSuccess(
+        "Oferta eliminada definitivamente",
+        "La oferta se eliminó permanentemente.",
+      );
       await fetchOfertas(page, tab);
     } catch (error) {
       // El backend bloquea el borrado si hay postulaciones //
-      alert(
-        error.response?.data?.message || "Error al eliminar definitivamente",
+      showError(
+        "Error al eliminar definitivamente",
+        error.response?.data?.message ||
+          "No se pudo eliminar definitivamente la oferta.",
       );
     } finally {
       setProcesando(false);

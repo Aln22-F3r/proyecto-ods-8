@@ -3,6 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { authService } from "../services/authService";
 import { useAuth } from "../context/AuthContext";
 import ReCAPTCHA from "react-google-recaptcha";
+import { showSuccess, showError } from "../utils/alerts";
 
 const Register = () => {
   const [roles, setRoles] = useState([]);
@@ -12,7 +13,6 @@ const Register = () => {
     correo: "",
     password: "",
   });
-  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
@@ -30,7 +30,7 @@ const Register = () => {
         if (data.length > 0)
           setFormData((prev) => ({ ...prev, rol_id: data[0].id }));
       } catch (err) {
-        setError("Error al cargar los roles disponibles.");
+        showError("Error al cargar los roles disponibles.");
       }
     };
     fetchRoles();
@@ -42,12 +42,14 @@ const Register = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
 
     // 1. Verificar que el usuario haya completado el reCAPTCHA //
     const recaptchaToken = recaptchaRef.current.getValue();
     if (!recaptchaToken) {
-      setError("Por favor, marca la casilla de verificación para continuar.");
+      showError(
+        "Verificación requerida",
+        "Por favor, marca la casilla de verificación para continuar.",
+      );
       return;
     }
 
@@ -63,10 +65,16 @@ const Register = () => {
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.usuario));
 
+      await showSuccess(
+        "¡Registro exitoso!",
+        "Tu cuenta ha sido creada correctamente.",
+      );
+
       // Redirigimos al dashboard //
       window.location.href = "/dashboard";
     } catch (err) {
-      setError(
+      showError(
+        "Error al registrar",
         err.response?.data?.message ||
           "Error al registrar usuario. Verifica los datos.",
       );
@@ -86,12 +94,6 @@ const Register = () => {
         <h2 className="text-2xl font-bold text-center text-gray-800 mb-6">
           Crear Cuenta
         </h2>
-
-        {error && (
-          <div className="bg-red-100 text-red-700 p-2 rounded mb-4 text-sm">
-            {error}
-          </div>
-        )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>

@@ -3,13 +3,13 @@ import { Link } from "react-router-dom";
 import { perfilService } from "../services/perfilService";
 import Spinner from "../components/Spinner";
 import { useAuth } from "../context/AuthContext";
+import { showSuccess, showError } from "../utils/alerts";
 
 const MiPerfil = () => {
   const { user } = useAuth();
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [mensaje, setMensaje] = useState({ tipo: "", texto: "" });
 
   const [formData, setFormData] = useState({
     nombre: "",
@@ -53,6 +53,10 @@ const MiPerfil = () => {
         setFotoActual(data.foto);
       } catch (error) {
         console.error(error);
+        showError(
+          "Error al cargar el perfil",
+          "No se pudo obtener la información de tu perfil.",
+        );
       } finally {
         setLoading(false);
       }
@@ -87,7 +91,6 @@ const MiPerfil = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
-    setMensaje({ tipo: "", texto: "" });
 
     const data = new FormData();
     data.append("_method", "PUT");
@@ -105,11 +108,6 @@ const MiPerfil = () => {
     try {
       const res = await perfilService.actualizarPerfil(data);
 
-      setMensaje({
-        tipo: "exito",
-        texto: "Perfil actualizado correctamente.",
-      });
-
       // Actualizar URLs de Cloudinary //
       setCvActual(res.data.cv);
       setFotoActual(res.data.foto);
@@ -119,13 +117,18 @@ const MiPerfil = () => {
       setFotoFile(null);
       setFotoPreview(null);
 
+      await showSuccess(
+        "Perfil actualizado",
+        "Tu perfil se ha actualizado correctamente.",
+      );
+
       // Forzar recarga de la sesión del usuario //
-      setTimeout(() => window.location.reload(), 1500);
+      window.location.reload();
     } catch (error) {
-      setMensaje({
-        tipo: "error",
-        texto: error.response?.data?.message || "Error al guardar.",
-      });
+      showError(
+        "Error al guardar",
+        error.response?.data?.message || "No se pudo actualizar el perfil.",
+      );
     } finally {
       setSaving(false);
     }
@@ -151,19 +154,6 @@ const MiPerfil = () => {
             ← Volver al panel
           </Link>
         </div>
-
-        {/* Mensajes */}
-        {mensaje.texto && (
-          <div
-            className={`p-4 mb-6 rounded ${
-              mensaje.tipo === "exito"
-                ? "bg-green-100 text-green-700"
-                : "bg-red-100 text-red-700"
-            }`}
-          >
-            {mensaje.texto}
-          </div>
-        )}
 
         <form
           onSubmit={handleSubmit}

@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { showError } from "../utils/alerts";
 
 const Login = () => {
   const [correo, setCorreo] = useState("empresa@ejemplo.com"); // Pre-llenado para pruebas //
   const [password, setPassword] = useState("password123");
-  const [error, setError] = useState("");
 
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -13,14 +13,26 @@ const Login = () => {
 
   const expired = new URLSearchParams(location.search).get("expired");
 
+  useEffect(() => {
+    if (expired) {
+      showError("Sesión expirada", "Tu sesión expiró. Vuelve a ingresar.");
+    }
+  }, [expired]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
 
     const result = await login(correo, password);
 
     if (result.success) {
-      navigate("/dashboard");
+      // Leemos el usuario para saber a dónde enviarlo //
+      const loggedUser = JSON.parse(localStorage.getItem("user"));
+
+      if (loggedUser?.rol === "Administrador") {
+        navigate("/admin");
+      } else {
+        navigate("/dashboard");
+      }
     } else {
       setError(result.message);
     }
@@ -32,18 +44,6 @@ const Login = () => {
         <h2 className="text-2xl font-bold text-center text-gray-800 mb-6">
           Iniciar Sesión
         </h2>
-
-        {expired && (
-          <div className="bg-yellow-100 text-yellow-700 p-2 rounded mb-4 text-sm">
-            Tu sesión expiró. Vuelve a ingresar.
-          </div>
-        )}
-
-        {error && (
-          <div className="bg-red-100 text-red-700 p-2 rounded mb-4 text-sm">
-            {error}
-          </div>
-        )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>

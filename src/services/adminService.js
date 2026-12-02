@@ -15,6 +15,23 @@ export const adminService = {
     return response.data;
   },
 
+  // Borrado físico definitivo (Solo Nivel 3) //
+  eliminarUsuarioDefinitivo: async (id) => {
+    const response = await apiClient.delete(`/admin/usuarios/${id}/definitivo`);
+    return response.data;
+  },
+
+  getUsuariosEliminados: async (page = 1) => {
+    const response = await apiClient.get(
+      `/admin/usuarios/eliminados?page=${page}`,
+    );
+    return response.data.data;
+  },
+  restaurarUsuario: async (id) => {
+    const response = await apiClient.patch(`/admin/usuarios/${id}/restaurar`);
+    return response.data;
+  },
+
   // Ofertas (El backend devuelve el paginador directo) //
   getOfertas: async (page = 1) => {
     const response = await apiClient.get(`/admin/ofertas?page=${page}`);
