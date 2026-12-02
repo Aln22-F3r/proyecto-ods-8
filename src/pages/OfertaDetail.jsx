@@ -77,7 +77,7 @@ const OfertaDetail = () => {
     if (!oferta.logo) return "https://via.placeholder.com/150?text=Sin+Logo";
     return oferta.logo.startsWith("http")
       ? oferta.logo
-      : `http://localhost:8000${oferta.logo}`;
+      : `${import.meta.env.VITE_API_URL}${oferta.logo}`;
   };
 
   if (loading) {

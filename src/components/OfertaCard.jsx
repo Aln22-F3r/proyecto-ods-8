@@ -13,7 +13,7 @@ const OfertaCard = ({ oferta }) => {
   const logoUrl = oferta.logo
     ? oferta.logo.startsWith("http")
       ? oferta.logo
-      : `http://localhost:8000${oferta.logo}`
+      : `${import.meta.env.VITE_API_URL}${oferta.logo}`
     : "https://via.placeholder.com/100?text=Sin+Logo";
 
   const esFav = esFavorito(oferta.id);

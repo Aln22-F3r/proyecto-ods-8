@@ -146,7 +146,7 @@ const Login = () => {
           </div>
 
           <a
-            href="http://localhost:8000/api/auth/google/redirect"
+            href={`${import.meta.env.VITE_API_URL}/api/auth/google/redirect`}
             className="mt-4 w-full bg-white border border-slate-300 text-slate-700 rounded-lg py-2.5 flex items-center justify-center gap-3 hover:bg-slate-50 transition-colors font-medium shadow-sm"
           >
             <img
